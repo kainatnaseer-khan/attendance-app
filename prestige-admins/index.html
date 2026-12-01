@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prestige Admins · Attendance</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--muted:#6b7280;--line:#e5e7eb;--brand:#2453d6;--brand2:#e8eefc;--ok:#13804a;--okbg:#e6f6ee;--warn:#a15c00;--warnbg:#fff4e0;--bad:#b42318;--badbg:#fdecea}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header .brand{font-weight:700;font-size:17px;margin-right:auto}
+  header .who{color:var(--muted);font-size:13px}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  h2{font-size:17px;margin:0 0 12px}
+  h3{font-size:15px;margin:0 0 10px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
+  button:hover{background:#f3f4f6}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff} button.primary:hover{filter:brightness(.95)}
+  button.big{padding:14px 20px;font-size:16px;font-weight:600}
+  button.link{border:none;background:none;color:var(--brand);padding:4px 6px}
+  button.danger{color:var(--bad)}
+  button:disabled{opacity:.55;cursor:default}
+  input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0}
+  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .tile .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .tile .v{font-size:24px;font-weight:700;margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  td.num,th.num{text-align:right}
+  tfoot td{font-weight:700;border-bottom:none}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.full{background:var(--okbg);color:var(--ok)} .pill.half{background:var(--warnbg);color:var(--warn)}
+  .pill.hours{background:var(--brand2);color:var(--brand)} .pill.off{background:#f1f2f4;color:var(--muted)}
+  .pill.live{background:var(--okbg);color:var(--ok)} .pill.bad{background:var(--badbg);color:var(--bad)}
+  .tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--muted)}
+  .tabs button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  .login{max-width:400px;margin:40px auto}
+  .login form{display:flex;flex-direction:column;gap:12px}
+  .today{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .running{font-size:28px;font-weight:700}
+  .note{background:var(--brand2);border-radius:8px;padding:10px 12px;font-size:13px}
+  .demo{background:var(--warnbg);color:var(--warn)}
+  .modal{position:fixed;inset:0;background:rgba(15,20,30,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:8}
+  .modal .card{max-width:420px;width:100%;margin:0}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+  #toast.show{opacity:1} #toast.bad{background:var(--bad)}
+</style>
+</head>
+<body>
+<div id="app"><main><p class="muted">Loading…</p></main></div>
+<div id="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   SETTINGS — paste your Firebase web-app config here (see README).
+   While apiKey still starts with "PASTE", the app runs in DEMO mode,
+   storing data only in this browser.
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCpHm0tDKJO2xk3sTLQAqHOu2I__nLXD_s",
+  authDomain: "prestige-attendance.firebaseapp.com",
+  projectId: "prestige-attendance",
+  appId: "1:1092416618430:web:f44a654b3eff385ed283ef",
+};
+const COMPANY_NAME = "Prestige Admins · Attendance";
+const CURRENCY = "£";
+const DEFAULT_DAY_HOURS = 8;
+/* ===================================================================== */
+
+const LIVE = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("PASTE");
+
+// ---------- helpers ----------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => CURRENCY + (Number(n)||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad = n => String(n).padStart(2,"0");
+const dayStr = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmtTime = ms => ms ? new Date(ms).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}) : "—";
+const fmtDate = s => new Date(s+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+const fmtH = h => { const m = Math.round((h||0)*60); return `${Math.floor(m/60)}h ${pad(m%60)}m`; };
+const fmtDays = d => (Math.round(d*10)/10).toString();
+const cleanEmail = e => String(e||"").trim().toLowerCase();
+const rateText = e => e.payType === "hourly" ? `${money(e.rate)}/hour (${e.dayHours}h day)` : `${money(e.rate)}/day`;
+
+// Hours on a record: clock in/out difference, or the stored hours (full/half/admin-added)
+const recHours = r => (r.clockIn && r.clockOut) ? (r.clockOut - r.clockIn)/3600000 : (r.clockIn ? 0 : (r.hours||0));
+// Pay uses the rate saved on the record at the time it was marked
+const recAmount = r => r.payType === "hourly" ? r.rate * recHours(r) : r.rate * recHours(r) / (r.dayHours || DEFAULT_DAY_HOURS);
+const isOpen = r => r.type === "hours" && r.clockIn && !r.clockOut;
+const typeLabel = r => r.type === "full" ? `<span class="pill full">Full day</span>`
+  : r.type === "half" ? `<span class="pill half">Half day</span>`
+  : isOpen(r) ? `<span class="pill live">Clocked in</span>`
+  : r.clockIn ? `<span class="pill hours">Hours</span>` : `<span class="pill hours">Hours (added by admin)</span>`;
+function totals(recs){
+  let hours=0, amount=0, days=0;
+  for (const r of recs){ hours += recHours(r); amount += recAmount(r); days += r.type==="full"?1 : r.type==="half"?0.5 : 0; }
+  return {hours, amount, days, count: recs.length};
+}
+function ask(msg, okLabel="Yes"){
+  return new Promise(res => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="card"><p>${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button data-v="0">Cancel</button><button class="primary" data-v="1">${esc(okLabel)}</button></div></div>`;
+    m.addEventListener("click", ev => { const v = ev.target.dataset && ev.target.dataset.v; if (v === undefined && ev.target !== m) return; m.remove(); res(v === "1"); });
+    document.body.appendChild(m); m.querySelector("button.primary").focus();
+  });
+}
+function toast(msg, bad){ const t=document.getElementById("toast"); t.textContent=msg; t.className="show"+(bad?" bad":""); clearTimeout(toast._t); toast._t=setTimeout(()=>t.className="",3500); }
+function errMsg(e){
+  const c = e && e.code || "";
+  if (c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) return "Wrong email or password.";
+  if (c.includes("permission-denied")) return "Not allowed. Your account may be inactive, or this was already recorded.";
+  if (c.includes("too-many-requests")) return "Too many attempts. Please wait a few minutes.";
+  if (c.includes("invalid-email")) return "That email address doesn't look right.";
+  return (e && e.message) || String(e);
+}
+function randomPassword(){ const a=new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a,b=>b.toString(36)).join("")+"Aa1!"; }
+function baseRecord(emp, date, type, hours){
+  return {email: emp.email, name: emp.name, date, type, hours, clockIn: null, clockOut: null,
+          payType: emp.payType, rate: emp.rate, dayHours: emp.dayHours};
+}
+
+// ---------- LIVE backend (Firebase) ----------
+async function firebaseBackend(){
+  const V = "10.12.2";
+  const appM  = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const authM = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+  const fsM   = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,where,serverTimestamp} = fsM;
+  const app = appM.initializeApp(FIREBASE_CONFIG);
+  const auth = authM.getAuth(app);
+  const db = fsM.getFirestore(app);
+  // Second app instance so the admin can create employee accounts without being signed out
+  const invApp = appM.initializeApp(FIREBASE_CONFIG, "invites");
+  const invAuth = authM.initializeAuth(invApp, {persistence: authM.inMemoryPersistence});
+  const appUrl = location.origin + location.pathname;
+  const ms = t => t && t.toMillis ? t.toMillis() : (t ?? null);
+  const norm = d => { const x = d.data(); return {...x, id: d.id, clockIn: ms(x.clockIn), clockOut: ms(x.clockOut), createdAt: ms(x.createdAt)}; };
+  const recRef = (email, date) => doc(db, "attendance", `${email}_${date}`);
+
+  return {
+    mode: "live",
+    init(cb){
+      authM.onAuthStateChanged(auth, async u => {
+        if (!u) return cb(null);
+        const email = cleanEmail(u.email);
+        let isAdmin = false;
+        try { isAdmin = (await getDoc(doc(db,"admins",email))).exists(); } catch(e){}
+        cb({email, isAdmin, employee: await this.getEmployee(email)});
+      });
+    },
+    signIn: (email, pw) => authM.signInWithEmailAndPassword(auth, cleanEmail(email), pw),
+    signOut: () => authM.signOut(auth),
+    forgotPassword: email => authM.sendPasswordResetEmail(auth, cleanEmail(email), {url: appUrl}),
+    async getEmployee(email){
+      try { const s = await getDoc(doc(db,"employees",email)); return s.exists() ? {...s.data(), email} : null; } catch(e){ return null; }
+    },
+    async listEmployees(){ const s = await getDocs(collection(db,"employees")); return s.docs.map(d => ({...d.data(), email: d.id})); },
+    async addEmployee(emp){
+      const ref = doc(db,"employees",emp.email);
+      if ((await getDoc(ref)).exists()) throw new Error("That email is already added.");
+      const {email, ...rest} = emp;
+      await setDoc(ref, {...rest, active: true, createdAt: serverTimestamp()});
+      return this.sendInvite(email);
+    },
+    async sendInvite(email){
+      let existed = false;
+      try { await authM.createUserWithEmailAndPassword(invAuth, email, randomPassword()); await authM.signOut(invAuth); }
+      catch(e){ if (e.code === "auth/email-already-in-use") existed = true; else throw e; }
+      await authM.sendPasswordResetEmail(auth, email, {url: appUrl});
+      return {existed};
+    },
+    updateEmployee: (email, patch) => updateDoc(doc(db,"employees",email), patch),
+    async listAttendance(email){
+      const q = email ? query(collection(db,"attendance"), where("email","==",email)) : collection(db,"attendance");
+      return (await getDocs(q)).docs.map(norm);
+    },
+    markDay: (emp, date, type) => setDoc(recRef(emp.email,date), {...baseRecord(emp,date,type, type==="full"?emp.dayHours:emp.dayHours/2), createdAt: serverTimestamp()}),
+    clockIn: (emp, date) => setDoc(recRef(emp.email,date), {...baseRecord(emp,date,"hours",0), clockIn: serverTimestamp(), createdAt: serverTimestamp()}),
+    clockOut: (emp, date) => updateDoc(recRef(emp.email,date), {clockOut: serverTimestamp()}),
+    adminAddRecord: (emp, date, type, hours, by) => setDoc(recRef(emp.email,date), {...baseRecord(emp,date,type,hours), createdAt: serverTimestamp(), addedBy: by}),
+    deleteRecord: id => deleteDoc(doc(db,"attendance",id)),
+  };
+}
+
+// ---------- DEMO backend (this browser only) ----------
+function demoBackend(){
+  const KEY = "attendance_demo_v1"; let mem = null;
+  function seed(){
+    const st = {
+      users: {"admin@demo.com":{password:"admin123"}, "sara@demo.com":{password:"demo123"}},
+      admins: ["admin@demo.com"],
+      employees: {
+        "sara@demo.com": {name:"Sara Ahmed", payType:"hourly", rate:12.5, dayHours:8, active:true},
+        "tom@demo.com":  {name:"Tom Reed",   payType:"daily",  rate:110,  dayHours:8, active:true},
+      },
+      invites: ["tom@demo.com"], attendance: {}, session: null,
+    };
+    const sara = {...st.employees["sara@demo.com"], email:"sara@demo.com"};
+    for (let i=1, n=0; n<6; i++){
+      const d = new Date(); d.setDate(d.getDate()-i); if (d.getDay()===0||d.getDay()===6) continue; n++;
+      const date = dayStr(d), r = baseRecord(sara, date, "full", 8);
+      if (n===2){ r.type="half"; r.hours=4; }
+      if (n===4){ r.type="hours"; r.hours=0; const a=new Date(d); a.setHours(8,58,0,0); const b=new Date(d); b.setHours(15,32,0,0); r.clockIn=+a; r.clockOut=+b; }
+      st.attendance[`sara@demo.com_${date}`] = {...r, createdAt: Date.now()};
+    }
+    return st;
+  }
+  const load = () => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e){} return mem || seed(); };
+  let st = load(), cb = null;
+  const save = () => { mem = st; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
+  const who = () => { if (!st.session) return null; const e = st.employees[st.session]; return {email: st.session, isAdmin: st.admins.includes(st.session), employee: e ? {...e, email: st.session} : null}; };
+  const fire = () => cb && cb(who());
+  const wait = () => new Promise(r => setTimeout(r, 120));
+  const id = (email, date) => `${email}_${date}`;
+  return {
+    mode: "demo",
+    init(c){ cb = c; fire(); },
+    async signIn(email, pw){ await wait(); email = cleanEmail(email); const u = st.users[email]; if (!u || u.password !== pw) throw new Error("Wrong email or password."); st.session = email; save(); fire(); },
+    async signOut(){ st.session = null; save(); fire(); },
+    async forgotPassword(email){ email = cleanEmail(email); if (!st.users[email] && !st.employees[email]) throw new Error("No account with that email."); if (!st.invites.includes(email)) st.invites.push(email); save(); },
+    pendingInvites: () => st.invites.slice(),
+    async acceptInvite(email, pw){ st.users[email] = {password: pw}; st.invites = st.invites.filter(x => x !== email); st.session = email; save(); fire(); },
+    async getEmployee(email){ const e = st.employees[email]; return e ? {...e, email} : null; },
+    async listEmployees(){ return Object.entries(st.employees).map(([email,e]) => ({...e, email})); },
+    async addEmployee(emp){ if (st.employees[emp.email]) throw new Error("That email is already added."); const {email, ...rest} = emp; st.employees[email] = {...rest, active: true}; return this.sendInvite(email); },
+    async sendInvite(email){ if (!st.invites.includes(email)) st.invites.push(email); save(); return {existed: !!st.users[email]}; },
+    async updateEmployee(email, patch){ Object.assign(st.employees[email], patch); save(); },
+    async listAttendance(email){ return Object.entries(st.attendance).map(([k,r]) => ({...r, id: k})).filter(r => !email || r.email === email); },
+    async markDay(emp, date, type){ if (st.attendance[id(emp.email,date)]) throw new Error("Already marked for today."); st.attendance[id(emp.email,date)] = {...baseRecord(emp,date,type, type==="full"?emp.dayHours:emp.dayHours/2), createdAt: Date.now()}; save(); },
+    async clockIn(emp, date){ if (st.attendance[id(emp.email,date)]) throw new Error("Already marked for today."); st.attendance[id(emp.email,date)] = {...baseRecord(emp,date,"hours",0), clockIn: Date.now(), createdAt: Date.now()}; save(); },
+    async clockOut(emp, date){ const r = st.attendance[id(emp.email,date)]; if (!r || r.clockOut) throw new Error("Not clocked in."); r.clockOut = Date.now(); save(); },
+    async adminAddRecord(emp, date, type, hours, by){ st.attendance[id(emp.email,date)] = {...baseRecord(emp,date,type,hours), createdAt: Date.now(), addedBy: by}; save(); },
+    async deleteRecord(k){ delete st.attendance[k]; save(); },
+    async reset(){ const s = st.session; st = seed(); st.session = s && st.users[s] ? s : null; save(); fire(); },
+  };
+}
+
+// ---------- state ----------
+const firstOfMonth = () => dayStr(new Date()).slice(0,8) + "01";
+const S = {
+  user: null, viewMe: false, tab: "overview",
+  employees: [], records: [], myRecords: [],
+  f: {email: "", from: firstOfMonth(), to: dayStr()},
+  editing: null, inviteFor: null, busy: false,
+};
+let B;
+
+async function loadData(){
+  const u = S.user; if (!u) return;
+  u.employee = await B.getEmployee(u.email);
+  if (u.isAdmin){ S.employees = await B.listEmployees(); S.records = await B.listAttendance(); }
+  if (u.employee) S.myRecords = u.isAdmin ? S.records.filter(r => r.email === u.email) : await B.listAttendance(u.email);
+}
+async function act(fn, okMsg){
+  if (S.busy) return; S.busy = true;
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  try { await fn(); await loadData(); if (okMsg) toast(okMsg); }
+  catch(e){ console.error(e); toast(errMsg(e), true); }
+  finally { S.busy = false; render(); }
+}
+
+// ---------- views ----------
+function header(){
+  const u = S.user;
+  const sw = u && u.isAdmin && u.employee
+    ? `<button onclick="A.toggleMe()">${S.viewMe ? "Admin view" : "My attendance"}</button>` : "";
+  return `<header>
+    <div class="brand">${esc(COMPANY_NAME)}</div>
+    ${B.mode==="demo" ? `<span class="pill demo">Demo mode: data stays in this browser</span>` : ""}
+    ${u ? `<span class="who">${esc(u.email)}${u.isAdmin?" · Admin":""}</span>${sw}<button onclick="A.signOut()">Sign out</button>` : ""}
+  </header>`;
+}
+
+function viewLogin(){
+  if (S.inviteFor) return `<main><div class="card login">
+      <h2>Set your password</h2>
+      <p class="muted small">Invitation for <b>${esc(S.inviteFor)}</b>. Choose a password you'll use to sign in.</p>
+      <form onsubmit="A.acceptInvite(event)">
+        <label>New password<input name="pw" type="password" minlength="6" required autocomplete="new-password"></label>
+        <label>Confirm password<input name="pw2" type="password" minlength="6" required autocomplete="new-password"></label>
+        <button class="primary">Save password & sign in</button>
+        <button type="button" class="link" onclick="A.cancelInvite()">Back</button>
+      </form></div></main>`;
+  const demo = B.mode === "demo" ? `
+    <div class="card login">
+      <h3>Demo accounts</h3>
+      <p class="small">Admin: <b>admin@demo.com</b> / admin123<br>Employee: <b>sara@demo.com</b> / demo123</p>
+      ${B.pendingInvites().length ? `<h3>Invitation emails (simulated)</h3>
+        <p class="small muted">In the live version these arrive by email. Here you can open them directly:</p>
+        ${B.pendingInvites().map(e => `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small">${esc(e)}</span><button onclick="A.openInvite('${esc(e)}')">Open invite</button></div>`).join("")}` : ""}
+      <button class="link" onclick="A.resetDemo()">Reset demo data</button>
+    </div>` : "";
+  return `<main><div class="card login">
+      <h2>Sign in</h2>
+      <form onsubmit="A.signIn(event)">
+        <label>Email<input name="email" type="email" required autocomplete="username"></label>
+        <label>Password<input name="pw" type="password" required autocomplete="current-password"></label>
+        <button class="primary">Sign in</button>
+      </form>
+      <p class="small muted" style="margin-top:14px">New employee? Open the invitation email you received and set your password there.
+      Forgot it? Type your email above and <button class="link" onclick="A.forgot()">send a password link</button>.</p>
+    </div>${demo}</main>`;
+}
+
+function historyTable(recs, opts={}){
+  const rows = [...recs].sort((a,b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+  if (!rows.length) return `<p class="muted">No attendance in this period.</p>`;
+  const t = totals(rows);
+  return `<div class="scroll"><table>
+    <thead><tr>${opts.who?"<th>Employee</th>":""}<th>Date</th><th>Type</th><th>In</th><th>Out</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Amount</th>${opts.admin?"<th></th>":""}</tr></thead>
+    <tbody>${rows.map(r => `<tr>
+      ${opts.who?`<td>${esc(r.name)}</td>`:""}
+      <td>${fmtDate(r.date)}</td><td>${typeLabel(r)}</td>
+      <td>${fmtTime(r.clockIn)}</td><td>${fmtTime(r.clockOut)}</td>
+      <td class="num">${isOpen(r) ? "running" : fmtH(recHours(r))}</td>
+      <td class="num small muted">${esc(rateText(r))}</td>
+      <td class="num">${isOpen(r) ? "—" : money(recAmount(r))}</td>
+      ${opts.admin?`<td><button class="link danger" onclick="A.delRecord('${esc(r.id)}')">Delete</button></td>`:""}
+    </tr>`).join("")}</tbody>
+    <tfoot><tr>${opts.who?"<td></td>":""}<td>Total</td><td>${fmtDays(t.days)} days</td><td></td><td></td><td class="num">${fmtH(t.hours)}</td><td></td><td class="num">${money(t.amount)}</td>${opts.admin?"<td></td>":""}</tr></tfoot>
+  </table></div>`;
+}
+
+function viewEmployee(){
+  const e = S.user.employee;
+  if (!e.active) return `<main><div class="card"><h2>Hi ${esc(e.name)}</h2><p>Your account is currently inactive. Please contact your admin.</p></div></main>`;
+  const today = dayStr(), recs = S.myRecords;
+  const t = recs.find(r => r.date === today);
+  const mon = today.slice(0,7), tm = totals(recs.filter(r => r.date.startsWith(mon))), ta = totals(recs);
+  let box;
+  if (!t) box = `<p class="muted">You haven't marked attendance today.</p>
+    <div class="today">
+      <button class="primary big" onclick="A.mark('full')">Full day</button>
+      <button class="big" onclick="A.mark('half')">Half day</button>
+      <button class="big" onclick="A.clockIn()">Clock in (hourly)</button>
+    </div>`;
+  else if (isOpen(t)) box = `<p class="muted">Clocked in at <b>${fmtTime(t.clockIn)}</b></p>
+    <div class="running" data-since="${t.clockIn}">${fmtH((Date.now()-t.clockIn)/3600000)}</div>
+    <div class="today"><button class="primary big" onclick="A.clockOut()">Clock out</button></div>`;
+  else box = `<p>${typeLabel(t)} &nbsp;${t.clockIn?`${fmtTime(t.clockIn)} – ${fmtTime(t.clockOut)} · `:""}${fmtH(recHours(t))} · <b>${money(recAmount(t))}</b></p>
+    <p class="small muted">Today is recorded. Ask your admin if it needs changing.</p>`;
+  return `<main>
+    <div class="card"><h2>Hi ${esc(e.name)} · ${fmtDate(today)}</h2>
+      <p class="small muted">Your rate: ${esc(rateText(e))}</p>${box}</div>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="tile"><div class="k">Earned this month</div><div class="v">${money(tm.amount)}</div></div>
+      <div class="tile"><div class="k">This month</div><div class="v">${fmtDays(tm.days)} d · ${fmtH(tm.hours)}</div></div>
+      <div class="tile"><div class="k">Earned in total</div><div class="v">${money(ta.amount)}</div></div>
+    </div>
+    <div class="card"><h2>My attendance</h2>${historyTable(recs)}</div>
+  </main>`;
+}
+
+function viewAdmin(){
+  const tabs = [["overview","Overview"],["employees","Employees"],["attendance","Attendance"]];
+  const body = S.tab === "employees" ? adminEmployees() : S.tab === "attendance" ? adminAttendance() : adminOverview();
+  return `<main><div class="tabs">${tabs.map(([k,l]) => `<button class="${S.tab===k?"on":""}" onclick="A.tab('${k}')">${l}</button>`).join("")}</div>${body}</main>`;
+}
+
+function adminOverview(){
+  const today = dayStr(), mon = today.slice(0,7);
+  const emps = [...S.employees].sort((a,b) => a.name.localeCompare(b.name));
+  const monAll = totals(S.records.filter(r => r.date.startsWith(mon))), all = totals(S.records);
+  const inNow = S.records.filter(r => r.date === today && isOpen(r)).length;
+  const marked = new Set(S.records.filter(r => r.date === today).map(r => r.email)).size;
+  return `<div class="grid" style="margin-bottom:16px">
+      <div class="tile"><div class="k">Active employees</div><div class="v">${emps.filter(e=>e.active).length}</div></div>
+      <div class="tile"><div class="k">Marked today</div><div class="v">${marked}${inNow?` <span class="small muted">(${inNow} clocked in)</span>`:""}</div></div>
+      <div class="tile"><div class="k">Pay this month</div><div class="v">${money(monAll.amount)}</div></div>
+      <div class="tile"><div class="k">Pay all time</div><div class="v">${money(all.amount)}</div></div>
+    </div>
+    <div class="card"><h2>Employees</h2>${emps.length ? `<div class="scroll"><table>
+      <thead><tr><th>Name</th><th>Pay rate</th><th>Today</th><th class="num">Month days</th><th class="num">Month hours</th><th class="num">Month pay</th><th class="num">Total earned</th></tr></thead>
+      <tbody>${emps.map(e => {
+        const mine = S.records.filter(r => r.email === e.email), m = totals(mine.filter(r => r.date.startsWith(mon))), a = totals(mine);
+        const t = mine.find(r => r.date === today);
+        return `<tr><td>${esc(e.name)}${e.active?"":` <span class="pill off">inactive</span>`}<div class="small muted">${esc(e.email)}</div></td>
+          <td class="small">${esc(rateText(e))}</td><td>${t ? typeLabel(t) : `<span class="pill off">not marked</span>`}</td>
+          <td class="num">${fmtDays(m.days)}</td><td class="num">${fmtH(m.hours)}</td><td class="num">${money(m.amount)}</td><td class="num"><b>${money(a.amount)}</b></td></tr>`;
+      }).join("")}</tbody></table></div>` : `<p class="muted">No employees yet. Add one in the Employees tab.</p>`}</div>`;
+}
+
+function adminEmployees(){
+  const ed = S.editing ? S.employees.find(e => e.email === S.editing) : null;
+  const v = ed || {name:"", email:"", payType:"hourly", rate:"", dayHours: DEFAULT_DAY_HOURS};
+  const emps = [...S.employees].sort((a,b) => a.name.localeCompare(b.name));
+  return `<div class="card"><h2>${ed ? "Edit employee" : "Add employee"}</h2>
+    <form class="row" onsubmit="A.saveEmp(event)">
+      <label>Full name<input name="name" required value="${esc(v.name)}"></label>
+      <label>Email<input name="email" type="email" required value="${esc(v.email)}" ${ed?"disabled":""}></label>
+      <label>Paid by<select name="payType">
+        <option value="hourly" ${v.payType==="hourly"?"selected":""}>Hour</option>
+        <option value="daily" ${v.payType==="daily"?"selected":""}>Day</option></select></label>
+      <label>Rate (${esc(CURRENCY)})<input name="rate" type="number" min="0" step="0.01" required value="${esc(v.rate)}" style="width:110px"></label>
+      <label>Hours in a full day<input name="dayHours" type="number" min="1" max="24" step="0.5" required value="${esc(v.dayHours)}" style="width:110px"></label>
+      <button class="primary">${ed ? "Save changes" : "Add & send invite"}</button>
+      ${ed ? `<button type="button" onclick="A.cancelEdit()">Cancel</button>` : ""}
+    </form>
+    <p class="small muted" style="margin-top:10px">${ed
+      ? "Rate changes apply to attendance marked from now on. Past records keep the rate they were marked at."
+      : "The employee gets an email with a link to set their own password, then signs in here to mark attendance. Half day = half the full-day hours."}</p>
+  </div>
+  <div class="card"><h2>All employees</h2>${emps.length ? `<div class="scroll"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Pay rate</th><th>Status</th><th></th></tr></thead>
+    <tbody>${emps.map(e => `<tr><td>${esc(e.name)}</td><td>${esc(e.email)}</td><td class="small">${esc(rateText(e))}</td>
+      <td>${e.active ? `<span class="pill full">active</span>` : `<span class="pill off">inactive</span>`}</td>
+      <td><button class="link" onclick="A.editEmp('${esc(e.email)}')">Edit</button>
+          <button class="link" onclick="A.resend('${esc(e.email)}')">Resend invite</button>
+          <button class="link ${e.active?"danger":""}" onclick="A.toggleActive('${esc(e.email)}')">${e.active?"Deactivate":"Activate"}</button></td></tr>`).join("")}
+    </tbody></table></div>` : `<p class="muted">No employees yet.</p>`}</div>`;
+}
+
+function filteredRecords(){
+  const f = S.f;
+  return S.records.filter(r => (!f.email || r.email === f.email) && (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to));
+}
+function adminAttendance(){
+  const f = S.f, emps = [...S.employees].sort((a,b) => a.name.localeCompare(b.name));
+  const opts = sel => emps.map(e => `<option value="${esc(e.email)}" ${sel===e.email?"selected":""}>${esc(e.name)}</option>`).join("");
+  return `<div class="card"><h2>Attendance records</h2>
+    <div class="row" style="margin-bottom:14px">
+      <label>Employee<select onchange="A.filter('email',this.value)"><option value="">All employees</option>${opts(f.email)}</select></label>
+      <label>From<input type="date" value="${esc(f.from)}" onchange="A.filter('from',this.value)"></label>
+      <label>To<input type="date" value="${esc(f.to)}" onchange="A.filter('to',this.value)"></label>
+      <button onclick="A.preset('month')">This month</button>
+      <button onclick="A.preset('last')">Last month</button>
+      <button onclick="A.preset('all')">All time</button>
+      <button onclick="A.csv()">Export CSV</button>
+    </div>
+    ${historyTable(filteredRecords(), {who: true, admin: true})}
+  </div>
+  <div class="card"><h3>Add or correct a day</h3>
+    <form class="row" onsubmit="A.addRecord(event)">
+      <label>Employee<select name="email" required>${opts(f.email)}</select></label>
+      <label>Date<input name="date" type="date" required value="${dayStr()}"></label>
+      <label>Type<select name="type"><option value="full">Full day</option><option value="half">Half day</option><option value="hours">Hours</option></select></label>
+      <label>Hours (for "Hours")<input name="hours" type="number" min="0" max="24" step="0.25" style="width:110px"></label>
+      <button class="primary">Save day</button>
+    </form>
+    <p class="small muted" style="margin-top:10px">Saving replaces anything already recorded for that employee on that date, using their current rate.</p>
+  </div>`;
+}
+
+function render(){
+  const u = S.user;
+  let body;
+  if (!u) body = viewLogin();
+  else if (u.isAdmin && !S.viewMe) body = viewAdmin();
+  else if (u.employee) body = viewEmployee();
+  else body = `<main><div class="card"><h2>Account not set up</h2><p>You're signed in as ${esc(u.email)}, but no employee profile exists for this email. Ask your admin to add you.</p></div></main>`;
+  document.getElementById("app").innerHTML = header() + body;
+}
+setInterval(() => document.querySelectorAll("[data-since]").forEach(el => el.textContent = fmtH((Date.now() - +el.dataset.since)/3600000)), 20000);
+
+// ---------- actions ----------
+const A = window.A = {
+  async signIn(ev){ ev.preventDefault(); const f = new FormData(ev.target);
+    try { await B.signIn(f.get("email"), f.get("pw")); } catch(e){ toast(errMsg(e), true); } },
+  async forgot(){ const el = document.querySelector('input[name="email"]'); const email = cleanEmail(el && el.value);
+    if (!email) return toast("Type your email in the box first.", true);
+    try { await B.forgotPassword(email); toast(B.mode==="demo" ? "Simulated: link listed under Invitation emails below." : "Password link sent. Check your inbox (and spam)."); render(); }
+    catch(e){ toast(errMsg(e), true); } },
+  signOut(){ S.viewMe = false; S.tab = "overview"; B.signOut(); },
+  openInvite(email){ S.inviteFor = email; render(); },
+  cancelInvite(){ S.inviteFor = null; render(); },
+  async acceptInvite(ev){ ev.preventDefault(); const f = new FormData(ev.target);
+    if (f.get("pw") !== f.get("pw2")) return toast("Passwords don't match.", true);
+    const e = S.inviteFor; S.inviteFor = null; await B.acceptInvite(e, f.get("pw")); toast("Password set. You're signed in."); },
+  async resetDemo(){ await B.reset(); toast("Demo data reset."); render(); },
+  toggleMe(){ S.viewMe = !S.viewMe; render(); },
+  tab(t){ S.tab = t; S.editing = null; render(); },
+
+  mark(type){ act(() => B.markDay(S.user.employee, dayStr(), type), type==="full" ? "Full day marked." : "Half day marked."); },
+  clockIn(){ act(() => B.clockIn(S.user.employee, dayStr()), "Clocked in."); },
+  clockOut(){ const t = S.myRecords.find(r => r.date === dayStr()); act(() => B.clockOut(S.user.employee, t.date), "Clocked out."); },
+
+  saveEmp(ev){ ev.preventDefault(); const f = new FormData(ev.target);
+    const data = {name: String(f.get("name")).trim(), payType: f.get("payType"), rate: Number(f.get("rate")), dayHours: Number(f.get("dayHours"))};
+    if (S.editing){ const em = S.editing; S.editing = null; return act(() => B.updateEmployee(em, data), "Employee updated."); }
+    const email = cleanEmail(f.get("email"));
+    act(async () => { const r = await B.addEmployee({...data, email});
+      if (r && r.existed) toast("Added. This email already had an account, so a password link was sent instead."); },
+      B.mode==="demo" ? `Added. Invite simulated: sign out to open it from the login page.` : `Added. Invitation sent to ${email}.`); },
+  editEmp(email){ S.editing = email; render(); window.scrollTo(0,0); },
+  cancelEdit(){ S.editing = null; render(); },
+  resend(email){ act(() => B.sendInvite(email), `Invitation re-sent to ${email}.`); },
+  async toggleActive(email){ const e = S.employees.find(x => x.email === email);
+    if (e.active && !(await ask(`Deactivate ${e.name}? They won't be able to mark attendance. Their records are kept.`, "Deactivate"))) return;
+    act(() => B.updateEmployee(email, {active: !e.active}), e.active ? "Deactivated." : "Activated."); },
+
+  filter(k, v){ S.f[k] = v; render(); },
+  preset(p){ const d = new Date();
+    if (p==="month") S.f = {...S.f, from: firstOfMonth(), to: dayStr()};
+    if (p==="last"){ const a = new Date(d.getFullYear(), d.getMonth()-1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); S.f = {...S.f, from: dayStr(a), to: dayStr(b)}; }
+    if (p==="all") S.f = {...S.f, from: "", to: ""};
+    render(); },
+  async delRecord(id){ const r = S.records.find(x => x.id === id);
+    if (!(await ask(`Delete ${r.name}'s record for ${fmtDate(r.date)}? This can't be undone.`, "Delete"))) return;
+    act(() => B.deleteRecord(id), "Record deleted."); },
+  addRecord(ev){ ev.preventDefault(); const f = new FormData(ev.target);
+    const emp = S.employees.find(e => e.email === f.get("email")); if (!emp) return toast("Pick an employee.", true);
+    const type = f.get("type"), date = f.get("date");
+    const hours = type==="full" ? emp.dayHours : type==="half" ? emp.dayHours/2 : Number(f.get("hours"));
+    if (type==="hours" && !(hours > 0)) return toast("Enter the number of hours.", true);
+    act(() => B.adminAddRecord(emp, date, type, hours, S.user.email), "Day saved."); },
+  csv(){
+    const rows = [["Employee","Email","Date","Type","Clock in","Clock out","Hours","Pay type","Rate","Amount"]];
+    for (const r of [...filteredRecords()].sort((a,b) => a.date.localeCompare(b.date)))
+      rows.push([r.name, r.email, r.date, r.type, fmtTime(r.clockIn), fmtTime(r.clockOut), recHours(r).toFixed(2), r.payType, r.rate, recAmount(r).toFixed(2)]);
+    const text = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type:"text/csv"}));
+    a.download = `attendance_${S.f.from||"start"}_to_${S.f.to||"now"}.csv`; a.click();
+  },
+};
+
+// ---------- start ----------
+try { B = LIVE ? await firebaseBackend() : demoBackend(); }
+catch(e){ document.getElementById("app").innerHTML = `<main><div class="card"><h2>Couldn't start</h2><p>${esc(errMsg(e))}</p></div></main>`; throw e; }
+B.init(async u => { S.user = u; if (u){ try { await loadData(); } catch(e){ toast(errMsg(e), true); } } render(); });
+</script>
+</body>
+</html>

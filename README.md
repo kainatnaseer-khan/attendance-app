@@ -5,6 +5,7 @@ Staff attendance and pay app. Each company gets its **own copy**: its own folder
 | Company | App link | Firebase project | Admin |
 |---|---|---|---|
 | Leon Electricians | https://kainatnaseer-khan.github.io/attendance-app/leon-electricians/ | `leon-attendance` | kainatnaseerkhan93@gmail.com |
+| Prestige Admins | https://kainatnaseer-khan.github.io/attendance-app/prestige-admins/ | `prestige-attendance` | kainat@prestigeadmins.co.uk |
 
 ## What's in here
 - `template.html`: the blank app. Open it as it is and it runs in demo mode.
