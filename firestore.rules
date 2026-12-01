@@ -1,0 +1,72 @@
+rules_version = '2';
+// Attendance & Pay — Firestore security rules.
+// Paste these into Firebase console → Firestore Database → Rules → Publish.
+//
+// Who can do what:
+//   Admin    = signed-in user whose email has a document in /admins (you create it once in the console).
+//   Employee = signed-in user whose email has a document in /employees (the admin adds them in the app).
+//   Admins read/write everything. Employees read ONLY their own profile and attendance,
+//   and can only add today's record for themselves, at their own rate, with server-stamped times.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function me() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(me())); }
+    function empPath() { return /databases/$(database)/documents/employees/$(me()); }
+    function isActiveEmployee() { return signedIn() && exists(empPath()) && get(empPath()).data.active == true; }
+
+    // Employee adds their own record for today (full day, half day, or clock-in).
+    function employeeCreateOk(id) {
+      let d = request.resource.data;
+      let emp = get(empPath()).data;
+      let p = d.date.split('-');
+      let day = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return isActiveEmployee()
+        && d.keys().hasOnly(['email','name','date','type','hours','clockIn','clockOut','payType','rate','dayHours','createdAt'])
+        && d.email == me()
+        && d.name is string
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && id == me() + '_' + d.date
+        // only "today" (allowing for time zones), no back- or forward-dating
+        && request.time > day - duration.value(12, 'h')
+        && request.time < day + duration.value(36, 'h')
+        // pay details must match what the admin set
+        && d.payType == emp.payType && d.rate == emp.rate && d.dayHours == emp.dayHours
+        && d.createdAt == request.time
+        && d.clockOut == null
+        && (
+             (d.type == 'full'  && d.clockIn == null && d.hours == emp.dayHours)
+          || (d.type == 'half'  && d.clockIn == null && d.hours * 2 == emp.dayHours)
+          || (d.type == 'hours' && d.clockIn == request.time && d.hours == 0)
+        );
+    }
+
+    // Employee clocks out: only sets clockOut, to the server time, on their own open record.
+    function employeeClockOutOk() {
+      let o = resource.data;
+      return isActiveEmployee()
+        && o.email == me()
+        && o.type == 'hours' && o.clockIn != null && o.clockOut == null
+        && request.resource.data.clockOut == request.time
+        && request.resource.data.diff(o).affectedKeys().hasOnly(['clockOut']);
+    }
+
+    match /admins/{email} {
+      allow read: if signedIn() && email == me();
+      allow write: if false;            // manage admins in the Firebase console
+    }
+
+    match /employees/{email} {
+      allow read: if isAdmin() || (signedIn() && email == me());
+      allow write: if isAdmin();
+    }
+
+    match /attendance/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.email == me());
+      allow create: if isAdmin() || employeeCreateOk(id);
+      allow update: if isAdmin() || employeeClockOutOk();
+      allow delete: if isAdmin();
+    }
+  }
+}
