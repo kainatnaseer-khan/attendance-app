@@ -52,8 +52,38 @@ service cloud.firestore {
         && request.resource.data.diff(o).affectedKeys().hasOnly(['clockOut']);
     }
 
+    // ---- Timesheets & Pay (leon-timesheets) ----
+    // One document per employee per month: id = email_YYYY-MM.
+    // Employees save drafts and submit their own claim. Only admins (accounts) can mark it paid.
+    function claimOk(id) {
+      let d = request.resource.data;
+      return isActiveEmployee()
+        && d.keys().hasOnly(['email','name','month','dailyRate','contractors','site','days','fuel','materials','notes',
+                             'alreadyPaid','status','fullDays','halfDays','labour','expenses','total','updatedAt','submittedAt'])
+        && d.email == me()
+        && d.name == get(empPath()).data.name
+        && d.month is string && d.month.matches('^[0-9]{4}-[0-9]{2}$')
+        && id == me() + '_' + d.month
+        && d.status in ['draft','submitted']
+        && d.days is map && d.contractors is list
+        && d.updatedAt == request.time
+        && (d.submittedAt == null || d.submittedAt == request.time);
+    }
+
+    match /timesheets/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.email == me());
+      allow create: if isAdmin() || claimOk(id);
+      allow update: if isAdmin()
+        // employee can keep editing until it is paid
+        || (resource.data.email == me() && resource.data.status != 'paid' && claimOk(id))
+        // once paid, employee can only mark the thank-you message as seen
+        || (signedIn() && resource.data.email == me() && resource.data.status == 'paid'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['thanksSeen']));
+      allow delete: if isAdmin();
+    }
+
     match /admins/{email} {
-      allow read: if signedIn() && email == me();
+      allow read: if signedIn() && email == me();   // e.g. accounts@leonelectricians.com
       allow write: if false;            // manage admins in the Firebase console
     }
 

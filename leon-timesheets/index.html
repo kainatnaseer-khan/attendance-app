@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16284f">
+<title>Leon Electricians · Timesheets & Pay</title>
+<style>
+  :root{--bg:#f4f6fa;--card:#fff;--ink:#16284f;--text:#1d2433;--muted:#6b7280;--line:#e3e7ef;--brand:#16284f;--brand2:#e8edf7;--accent:#f2b705;--ok:#13804a;--okbg:#e6f6ee;--warn:#a15c00;--warnbg:#fff4e0;--bad:#b42318;--badbg:#fdecea}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:var(--brand);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header .brand{font-weight:700;font-size:17px;margin-right:auto}
+  header .brand span{color:var(--accent)}
+  header .who{opacity:.8;font-size:13px}
+  header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+  header button:hover{background:rgba(255,255,255,.1)}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  h2{font-size:17px;margin:0 0 12px;color:var(--ink)}
+  h3{font-size:15px;margin:0 0 10px;color:var(--ink)}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;font-size:13px;margin-right:8px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer}
+  button:hover{background:#f3f4f6}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff} button.primary:hover{filter:brightness(1.15)}
+  button.pay{background:var(--ok);border-color:var(--ok);color:#fff} button.pay:hover{filter:brightness(1.1)}
+  button.big{padding:12px 20px;font-size:16px;font-weight:600}
+  button.link{border:none;background:none;color:var(--brand);padding:4px 6px;text-decoration:underline}
+  button.danger{color:var(--bad)}
+  button:disabled{opacity:.55;cursor:default}
+  input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0;color:var(--text)}
+  textarea{width:100%;min-height:70px;resize:vertical}
+  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  label.check{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .tile .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .tile .v{font-size:22px;font-weight:700;margin-top:4px;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+  td.wrap{white-space:normal;min-width:220px}
+  th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  td.num,th.num{text-align:right}
+  tfoot td{font-weight:700;border-bottom:none}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.paid{background:var(--okbg);color:var(--ok)} .pill.sub{background:var(--brand2);color:var(--brand)}
+  .pill.draft{background:var(--warnbg);color:var(--warn)} .pill.none{background:#f1f2f4;color:var(--muted)}
+  .pill.demo{background:var(--warnbg);color:var(--warn)}
+  .tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--muted)}
+  .tabs button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  .login{max-width:400px;margin:40px auto}
+  .login form{display:flex;flex-direction:column;gap:12px}
+  .note{background:var(--brand2);border-radius:8px;padding:10px 12px;font-size:13px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border-radius:999px;padding:6px 14px}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:560px}
+  .cal .dow{font-size:12px;color:var(--muted);text-align:center;padding-bottom:2px}
+  .cal button.d{padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:8px}
+  .cal button.d b{font-size:15px}
+  .cal button.d i{font-style:normal;font-size:11px;min-height:14px}
+  .cal button.we{background:#f7f8fb}
+  .cal button.full{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+  .cal button.half{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+  .sum td{border-bottom:1px dashed var(--line)} .sum td:last-child{text-align:right;font-weight:600}
+  .sum tr.total td{border-bottom:none;font-size:18px;color:var(--ink)}
+  .thanks{background:#eaf7ef;border:1px solid #b7e4c7;border-radius:12px;padding:18px;margin-bottom:16px}
+  .thanks h2{color:var(--ok);margin-bottom:6px}
+  .thanks p{margin:4px 0}
+  .paidbox{background:var(--okbg);border:1px solid #b7e4c7;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+  .modal{position:fixed;inset:0;background:rgba(15,20,30,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:8}
+  .modal .card{max-width:460px;width:100%;margin:0;max-height:92vh;overflow:auto}
+  .modal form{display:flex;flex-direction:column;gap:10px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+  #toast.show{opacity:1} #toast.bad{background:var(--bad)}
+  .printhead{display:none}
+  @media print{
+    header,.tabs,.noprint,#toast{display:none!important}
+    body{background:#fff} main{padding:0} .card{border:none;padding:0 0 10px}
+    .printhead{display:block;font-size:20px;font-weight:700;color:var(--brand);margin-bottom:10px}
+  }
+</style>
+</head>
+<body>
+<div id="app"><main><p class="muted">Loading…</p></main></div>
+<div id="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   SETTINGS
+   Uses the same Firebase project as the Leon attendance app, so employees
+   and their logins are shared. While apiKey starts with "PASTE" the app
+   runs in DEMO mode, storing data only in this browser.
+   Add ?demo to the link to try demo mode with the real config in place.
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBE_AfeOsC3xibkU6YYyzv1H8QHr7QwBR8",
+  authDomain: "leon-attendance.firebaseapp.com",
+  projectId: "leon-attendance",
+  appId: "1:567047181493:web:848964d2d38ad546e15afc",
+};
+const COMPANY = "Leon Electricians Ltd";
+const APP_TITLE = `Leon Electricians · <span>Timesheets & Pay</span>`;
+const ACCOUNTS_EMAIL = "accounts@leonelectricians.com";
+const CONTRACTORS = ["XPRT", "PGM", "Morgan Sindall", "L/E Admin", "L/E SEO"];
+const CURRENCY = "£";
+/* ===================================================================== */
+
+const LIVE = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("PASTE") && !new URLSearchParams(location.search).has("demo");
+
+// ---------- helpers ----------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => CURRENCY + (Number(n)||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num = x => Math.round((Number(x)||0)*100)/100;
+const pad = n => String(n).padStart(2,"0");
+const dayStr = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const monthStr = (d=new Date()) => dayStr(d).slice(0,7);
+const lastMonth = () => { const d = new Date(); return monthStr(new Date(d.getFullYear(), d.getMonth()-1, 1)); };
+const monthLabel = m => m ? new Date(m+"-01T12:00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"}) : "";
+const fmtDate = s => s ? new Date(s+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
+const fmtDays = d => (Math.round(d*10)/10).toString();
+const cleanEmail = e => String(e||"").trim().toLowerCase();
+const firstName = n => String(n||"").trim().split(/\s+/)[0] || "there";
+const tsId = (email, month) => `${email}_${month}`;
+
+function calc(t){
+  const vals = Object.values(t.days || {});
+  const full = vals.filter(v => v === "full").length, half = vals.filter(v => v === "half").length;
+  const paidDays = full + half/2, rate = num(t.dailyRate);
+  const labour = num(paidDays * rate), expenses = num(num(t.fuel) + num(t.materials));
+  const total = num(labour + expenses - num(t.alreadyPaid));
+  return {full, half, paidDays, labour, expenses, total};
+}
+// What was actually paid (falls back to the claim total)
+const paidAmt = t => t.paidAmount != null ? num(t.paidAmount) : num(t.total);
+
+function thanksText(t){
+  return `Thank you, ${firstName(t.name)}. We appreciate your work. We have paid you for the month of ${monthLabel(t.month)}.`;
+}
+function thanksDetail(t){
+  return `Amount paid: ${money(paidAmt(t))}${t.paidOn ? ` on ${fmtDate(t.paidOn)}` : ""}${t.paidRef ? ` (ref ${t.paidRef})` : ""}.`;
+}
+function statusPill(t){
+  if (!t) return `<span class="pill none">No claim</span>`;
+  if (t.status === "paid") return `<span class="pill paid">Paid</span>`;
+  if (t.status === "submitted") return `<span class="pill sub">Submitted</span>`;
+  return `<span class="pill draft">Draft</span>`;
+}
+function ask(msg, okLabel="Yes"){
+  return new Promise(res => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="card"><p>${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button data-v="0">Cancel</button><button class="primary" data-v="1">${esc(okLabel)}</button></div></div>`;
+    m.addEventListener("click", ev => { const v = ev.target.dataset && ev.target.dataset.v; if (v === undefined && ev.target !== m) return; m.remove(); res(v === "1"); });
+    document.body.appendChild(m); m.querySelector("button.primary").focus();
+  });
+}
+// Small form dialog. fields: [{name,label,type,value,required,options,step}]
+function formModal(title, intro, fields, okLabel, okClass="primary"){
+  return new Promise(res => {
+    const m = document.createElement("div"); m.className = "modal";
+    const f = fields.map(x => x.type === "select"
+      ? `<label>${esc(x.label)}<select name="${x.name}" ${x.required?"required":""}>${x.options.map(o => `<option value="${esc(o[0])}" ${o[0]===x.value?"selected":""}>${esc(o[1])}</option>`).join("")}</select></label>`
+      : x.type === "checkbox"
+      ? `<label class="check"><input type="checkbox" name="${x.name}" ${x.value?"checked":""}> ${esc(x.label)}</label>`
+      : x.type === "textarea"
+      ? `<label>${esc(x.label)}<textarea name="${x.name}" placeholder="${esc(x.placeholder||"")}">${esc(x.value||"")}</textarea></label>`
+      : `<label>${esc(x.label)}<input name="${x.name}" type="${x.type||"text"}" ${x.step?`step="${x.step}"`:""} ${x.min!=null?`min="${x.min}"`:""} ${x.required?"required":""} value="${esc(x.value ?? "")}" placeholder="${esc(x.placeholder||"")}"></label>`).join("");
+    m.innerHTML = `<div class="card"><h2>${esc(title)}</h2>${intro ? `<div class="small muted" style="margin-bottom:10px">${intro}</div>` : ""}
+      <form>${f}<div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" data-x>Cancel</button><button class="${okClass}">${esc(okLabel)}</button></div></form></div>`;
+    const close = v => { m.remove(); res(v); };
+    m.addEventListener("click", ev => { if (ev.target === m || ev.target.hasAttribute("data-x")) close(null); });
+    m.querySelector("form").addEventListener("submit", ev => { ev.preventDefault();
+      const out = {}; for (const x of fields) { const el = ev.target.elements[x.name]; out[x.name] = x.type === "checkbox" ? el.checked : el.value; }
+      close(out); });
+    document.body.appendChild(m); const first = m.querySelector("input,select"); if (first) first.focus();
+  });
+}
+function toast(msg, bad){ const t=document.getElementById("toast"); t.textContent=msg; t.className="show"+(bad?" bad":""); clearTimeout(toast._t); toast._t=setTimeout(()=>t.className="",4000); }
+function errMsg(e){
+  const c = e && e.code || "";
+  if (c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) return "Wrong email or password.";
+  if (c.includes("permission-denied")) return "Not allowed. Your account may be inactive, or this month is already paid.";
+  if (c.includes("too-many-requests")) return "Too many attempts. Please wait a few minutes.";
+  if (c.includes("invalid-email")) return "That email address doesn't look right.";
+  return (e && e.message) || String(e);
+}
+function randomPassword(){ const a=new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a,b=>b.toString(36)).join("")+"Aa1!"; }
+function claimPayload(d, status){
+  const c = calc(d);
+  return {email: d.email, name: d.name, month: d.month, dailyRate: num(d.dailyRate), contractors: [...(d.contractors||[])],
+    site: String(d.site||"").trim(), days: {...(d.days||{})}, fuel: num(d.fuel), materials: num(d.materials),
+    notes: String(d.notes||"").trim(), alreadyPaid: num(d.alreadyPaid), status,
+    fullDays: c.full, halfDays: c.half, labour: c.labour, expenses: c.expenses, total: c.total};
+}
+const PAID_KEYS = ["paidAmount","paidOn","paidRef","paidNote","paidBy","paidAt","thanksSeen"];
+
+// ---------- LIVE backend (Firebase) ----------
+async function firebaseBackend(){
+  const V = "10.12.2";
+  const appM  = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const authM = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+  const fsM   = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const {doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,collection,getDocs,query,where,serverTimestamp} = fsM;
+  const app = appM.initializeApp(FIREBASE_CONFIG);
+  const auth = authM.getAuth(app);
+  const db = fsM.getFirestore(app);
+  const invApp = appM.initializeApp(FIREBASE_CONFIG, "invites");
+  const invAuth = authM.initializeAuth(invApp, {persistence: authM.inMemoryPersistence});
+  const appUrl = location.origin + location.pathname;
+  const ms = t => t && t.toMillis ? t.toMillis() : (t ?? null);
+  const norm = d => { const x = d.data(); return {...x, id: d.id, updatedAt: ms(x.updatedAt), submittedAt: ms(x.submittedAt), paidAt: ms(x.paidAt)}; };
+  const ref = id => doc(db, "timesheets", id);
+
+  return {
+    mode: "live",
+    init(cb){
+      authM.onAuthStateChanged(auth, async u => {
+        if (!u) return cb(null);
+        const email = cleanEmail(u.email);
+        let isAdmin = false;
+        try { isAdmin = (await getDoc(doc(db,"admins",email))).exists(); } catch(e){}
+        cb({email, isAdmin, employee: await this.getEmployee(email)});
+      });
+    },
+    signIn: (email, pw) => authM.signInWithEmailAndPassword(auth, cleanEmail(email), pw),
+    signOut: () => authM.signOut(auth),
+    forgotPassword: email => authM.sendPasswordResetEmail(auth, cleanEmail(email), {url: appUrl}),
+    async getEmployee(email){
+      try { const s = await getDoc(doc(db,"employees",email)); return s.exists() ? {...s.data(), email} : null; } catch(e){ return null; }
+    },
+    async listEmployees(){ const s = await getDocs(collection(db,"employees")); return s.docs.map(d => ({...d.data(), email: d.id})); },
+    async addEmployee(emp){
+      const r = doc(db,"employees",emp.email);
+      if ((await getDoc(r)).exists()) throw new Error("That email is already added.");
+      const {email, ...rest} = emp;
+      await setDoc(r, {...rest, active: true, createdAt: serverTimestamp()});
+      return this.sendInvite(email);
+    },
+    async sendInvite(email){
+      let existed = false;
+      try { await authM.createUserWithEmailAndPassword(invAuth, email, randomPassword()); await authM.signOut(invAuth); }
+      catch(e){ if (e.code === "auth/email-already-in-use") existed = true; else throw e; }
+      await authM.sendPasswordResetEmail(auth, email, {url: appUrl});
+      return {existed};
+    },
+    async listClaims(email){
+      const q = email ? query(collection(db,"timesheets"), where("email","==",email)) : collection(db,"timesheets");
+      return (await getDocs(q)).docs.map(norm);
+    },
+    saveClaim: (d, status) => setDoc(ref(tsId(d.email, d.month)), {...claimPayload(d, status),
+      updatedAt: serverTimestamp(), submittedAt: status === "submitted" ? serverTimestamp() : null}),
+    markPaid: (id, base, info) => setDoc(ref(id), {...(base||{}), ...info, status: "paid", paidAt: serverTimestamp(), thanksSeen: false}, {merge: true}),
+    async markUnpaid(t){
+      if (t.recordOnly) return deleteDoc(ref(t.id));
+      const patch = {status: "submitted"}; for (const k of PAID_KEYS) patch[k] = deleteField();
+      return updateDoc(ref(t.id), patch);
+    },
+    ackThanks: id => updateDoc(ref(id), {thanksSeen: true}),
+    deleteClaim: id => deleteDoc(ref(id)),
+  };
+}
+
+// ---------- DEMO backend (this browser only) ----------
+function demoBackend(){
+  const KEY = "timesheets_demo_v1"; let mem = null;
+  function seed(){
+    const st = {
+      users: {"accounts@demo.com":{password:"admin123"}, "sara@demo.com":{password:"demo123"}, "tom@demo.com":{password:"demo123"}},
+      admins: ["accounts@demo.com"],
+      employees: {
+        "sara@demo.com": {name:"Sara Ahmed", payType:"daily", rate:150, dayHours:8, active:true},
+        "tom@demo.com":  {name:"Tom Reed",   payType:"daily", rate:120, dayHours:8, active:true},
+        "ali@demo.com":  {name:"Ali Khan",   payType:"daily", rate:135, dayHours:8, active:true},
+      },
+      invites: [], claims: {}, session: null,
+    };
+    const mk = (email, month, nFull, nHalf, extra) => {
+      const e = st.employees[email], days = {}, [y,m] = month.split("-").map(Number);
+      let f = nFull, h = nHalf;
+      for (let d = 1; d <= 28 && (f || h); d++){ const dt = new Date(y, m-1, d); if (dt.getDay()===0||dt.getDay()===6) continue;
+        const k = dayStr(dt); if (f){ days[k]="full"; f--; } else { days[k]="half"; h--; } }
+      const base = {email, name: e.name, month, dailyRate: e.rate, contractors:["Morgan Sindall"], site:"Peabody voids, E15", days, fuel:45, materials:20, notes:"", alreadyPaid:0};
+      const c = {...claimPayload(base, "submitted"), id: tsId(email, month), submittedAt: Date.now(), ...extra};
+      st.claims[c.id] = c;
+    };
+    const lm = lastMonth(), d = new Date(), m2 = monthStr(new Date(d.getFullYear(), d.getMonth()-2, 1));
+    const paid = (amt, thanksSeen) => ({status:"paid", paidAmount: amt, paidOn: dayStr(new Date(d.getFullYear(), d.getMonth()-1, 5)), paidRef:"BACS", paidNote:"", paidBy:"accounts@demo.com", paidAt: Date.now(), thanksSeen});
+    mk("sara@demo.com", m2, 18, 2, paid(2915, false));
+    mk("tom@demo.com", m2, 20, 0, paid(2465, true));
+    mk("sara@demo.com", lm, 17, 1, {});
+    mk("tom@demo.com", lm, 15, 2, {});
+    return st;
+  }
+  const load = () => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e){} return mem || seed(); };
+  let st = load(), cb = null;
+  const save = () => { mem = st; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
+  const who = () => { if (!st.session) return null; const e = st.employees[st.session]; return {email: st.session, isAdmin: st.admins.includes(st.session), employee: e ? {...e, email: st.session} : null}; };
+  const fire = () => cb && cb(who());
+  const wait = () => new Promise(r => setTimeout(r, 100));
+  const copy = x => JSON.parse(JSON.stringify(x));
+  return {
+    mode: "demo",
+    init(c){ cb = c; fire(); },
+    async signIn(email, pw){ await wait(); email = cleanEmail(email); const u = st.users[email]; if (!u || u.password !== pw) throw new Error("Wrong email or password."); st.session = email; save(); fire(); },
+    async signOut(){ st.session = null; save(); fire(); },
+    async forgotPassword(email){ email = cleanEmail(email); if (!st.users[email] && !st.employees[email]) throw new Error("No account with that email."); if (!st.invites.includes(email)) st.invites.push(email); save(); },
+    pendingInvites: () => st.invites.slice(),
+    async acceptInvite(email, pw){ st.users[email] = {password: pw}; st.invites = st.invites.filter(x => x !== email); st.session = email; save(); fire(); },
+    async getEmployee(email){ const e = st.employees[email]; return e ? {...e, email} : null; },
+    async listEmployees(){ return Object.entries(st.employees).map(([email,e]) => ({...e, email})); },
+    async addEmployee(emp){ if (st.employees[emp.email]) throw new Error("That email is already added."); const {email, ...rest} = emp; st.employees[email] = {...rest, active: true}; return this.sendInvite(email); },
+    async sendInvite(email){ if (!st.invites.includes(email)) st.invites.push(email); save(); return {existed: !!st.users[email]}; },
+    async listClaims(email){ return copy(Object.values(st.claims).filter(c => !email || c.email === email)); },
+    async saveClaim(d, status){ await wait(); const id = tsId(d.email, d.month);
+      if (st.claims[id] && st.claims[id].status === "paid") throw new Error("This month is already paid and can't be changed.");
+      st.claims[id] = {...claimPayload(d, status), id, updatedAt: Date.now(), submittedAt: status === "submitted" ? Date.now() : null}; save(); },
+    async markPaid(id, base, info){ await wait(); st.claims[id] = {...(st.claims[id] || {...base, id}), ...info, status:"paid", paidAt: Date.now(), thanksSeen: false}; save(); },
+    async markUnpaid(t){ if (t.recordOnly) delete st.claims[t.id]; else { const c = st.claims[t.id]; c.status = "submitted"; for (const k of PAID_KEYS) delete c[k]; } save(); },
+    async ackThanks(id){ st.claims[id].thanksSeen = true; save(); },
+    async deleteClaim(id){ delete st.claims[id]; save(); },
+    async reset(){ const s = st.session; st = seed(); st.session = s && st.users[s] ? s : null; save(); fire(); },
+  };
+}
+
+// ---------- state ----------
+const S = {
+  user: null, tab: "claims", busy: false, inviteFor: null,
+  employees: [], claims: [], mine: [],
+  month: lastMonth(),              // admin: month being reviewed
+  viewing: null,                   // admin: claim id open in detail
+  pf: {email: "", year: ""},       // admin: payment record filters
+  myMonth: monthStr(), draft: null, dirty: false,  // employee
+};
+let B;
+
+async function loadData(){
+  const u = S.user; if (!u) return;
+  u.employee = await B.getEmployee(u.email);
+  if (u.isAdmin){ S.employees = await B.listEmployees(); S.claims = await B.listClaims(); }
+  if (u.employee && !u.isAdmin){ S.mine = await B.listClaims(u.email); if (!S.dirty) S.draft = null; }
+}
+async function act(fn, okMsg){
+  if (S.busy) return; S.busy = true;
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  let ok = false;
+  try { await fn(); await loadData(); ok = true; if (okMsg) toast(okMsg); }
+  catch(e){ console.error(e); toast(errMsg(e), true); }
+  finally { S.busy = false; render(); }
+  return ok;
+}
+
+// ---------- shared views ----------
+function header(){
+  const u = S.user;
+  return `<header>
+    <div class="brand">${APP_TITLE}</div>
+    ${B.mode==="demo" ? `<span class="pill demo">Demo mode: data stays in this browser</span>` : ""}
+    ${u ? `<span class="who">${esc(u.email)}${u.isAdmin?" · Accounts":""}</span><button onclick="A.signOut()">Sign out</button>` : ""}
+  </header>`;
+}
+
+function viewLogin(){
+  if (S.inviteFor) return `<main><div class="card login">
+      <h2>Set your password</h2>
+      <p class="muted small">Invitation for <b>${esc(S.inviteFor)}</b>. Choose a password you'll use to sign in.</p>
+      <form onsubmit="A.acceptInvite(event)">
+        <label>New password<input name="pw" type="password" minlength="6" required autocomplete="new-password"></label>
+        <label>Confirm password<input name="pw2" type="password" minlength="6" required autocomplete="new-password"></label>
+        <button class="primary">Save password and sign in</button>
+        <button type="button" class="link" onclick="A.cancelInvite()">Back</button>
+      </form></div></main>`;
+  const demo = B.mode === "demo" ? `
+    <div class="card login">
+      <h3>Demo accounts</h3>
+      <p class="small">Accounts (admin): <b>accounts@demo.com</b> / admin123<br>Employee: <b>sara@demo.com</b> / demo123<br>Employee: <b>tom@demo.com</b> / demo123</p>
+      ${B.pendingInvites().length ? `<h3>Invitation emails (simulated)</h3>
+        ${B.pendingInvites().map(e => `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small">${esc(e)}</span><button onclick="A.openInvite('${esc(e)}')">Open invite</button></div>`).join("")}` : ""}
+      <button class="link" onclick="A.resetDemo()">Reset demo data</button>
+    </div>` : "";
+  return `<main><div class="card login">
+      <h2>Sign in</h2>
+      <p class="small muted">${esc(COMPANY)} monthly timesheet and claim.</p>
+      <form onsubmit="A.signIn(event)">
+        <label>Email<input name="email" type="email" required autocomplete="username"></label>
+        <label>Password<input name="pw" type="password" required autocomplete="current-password"></label>
+        <button class="primary">Sign in</button>
+      </form>
+      <p class="small muted" style="margin-top:14px">Use the same email and password as the attendance app.
+      New here or forgot your password? Type your email above and <button class="link" onclick="A.forgot()">send a password link</button>.</p>
+    </div>${demo}</main>`;
+}
+
+// Read only breakdown of a claim (admin detail, paid months, printing)
+function claimDetail(t){
+  const c = calc(t);
+  const days = Object.entries(t.days||{}).sort((a,b) => a[0].localeCompare(b[0]));
+  return `<div class="printhead">${esc(COMPANY)} · Timesheet claim</div>
+    <div class="grid" style="margin-bottom:14px">
+      <div><div class="small muted">Name</div><b>${esc(t.name)}</b><div class="small muted">${esc(t.email)}</div></div>
+      <div><div class="small muted">Month</div><b>${esc(monthLabel(t.month))}</b></div>
+      <div><div class="small muted">Contractor</div><b>${esc((t.contractors||[]).join(", ") || "Not given")}</b></div>
+      <div><div class="small muted">Project / site</div><b>${esc(t.site || "Not given")}</b></div>
+      <div><div class="small muted">Daily rate</div><b>${money(t.dailyRate)}</b></div>
+      <div><div class="small muted">Status</div>${statusPill(t)}</div>
+    </div>
+    ${t.recordOnly ? `<p class="small muted">Payment recorded by accounts without a timesheet claim.</p>` : `
+    <h3>Days worked</h3>
+    ${days.length ? `<p class="small">${days.map(([d,v]) => `${fmtDate(d)} <span class="pill ${v==="full"?"paid":"draft"}">${v==="full"?"Full":"Half"}</span>`).join(" &nbsp; ")}</p>` : `<p class="muted small">No days marked.</p>`}
+    ${t.notes ? `<h3>Notes</h3><p class="small" style="white-space:pre-wrap">${esc(t.notes)}</p>` : ""}`}
+    ${summaryTable(t, c)}
+    ${t.status === "paid" ? `<div class="paidbox" style="margin-top:14px"><b>Paid ${money(paidAmt(t))}</b>${t.paidOn ? ` on ${fmtDate(t.paidOn)}` : ""}${t.paidRef ? ` · Ref ${esc(t.paidRef)}` : ""}${t.paidBy ? `<div class="small muted">Marked paid by ${esc(t.paidBy)}</div>` : ""}${t.paidNote ? `<div class="small">Note: ${esc(t.paidNote)}</div>` : ""}</div>` : ""}`;
+}
+function summaryTable(t, c=calc(t)){
+  if (t.recordOnly) return "";
+  return `<table class="sum" style="max-width:460px;margin-top:6px"><tbody>
+    <tr><td>Full days</td><td>${c.full}</td></tr>
+    <tr><td>Half days</td><td>${c.half}</td></tr>
+    <tr><td>Paid days</td><td>${fmtDays(c.paidDays)}</td></tr>
+    <tr><td>Labour (${fmtDays(c.paidDays)} × ${money(t.dailyRate)})</td><td>${money(c.labour)}</td></tr>
+    <tr><td>Expenses (fuel ${money(t.fuel)} + materials ${money(t.materials)})</td><td>${money(c.expenses)}</td></tr>
+    <tr><td>Already paid</td><td>${num(t.alreadyPaid) ? "−" : ""}${money(t.alreadyPaid)}</td></tr>
+    <tr class="total"><td>Total claim</td><td>${money(c.total)}</td></tr>
+  </tbody></table>`;
+}
+
+// ---------- employee views ----------
+function blankClaim(emp, month){
+  return {email: emp.email, name: emp.name, month, dailyRate: emp.payType === "daily" ? emp.rate : "",
+    contractors: [], site: "", days: {}, fuel: "", materials: "", notes: "", alreadyPaid: "", status: "new"};
+}
+function currentDraft(){
+  const e = S.user.employee;
+  if (!S.draft || S.draft.month !== S.myMonth){
+    const saved = S.mine.find(c => c.month === S.myMonth);
+    S.draft = saved ? JSON.parse(JSON.stringify(saved)) : blankClaim(e, S.myMonth);
+    S.dirty = false;
+  }
+  return S.draft;
+}
+function calendar(d, readOnly){
+  const [y,m] = d.month.split("-").map(Number);
+  const first = new Date(y, m-1, 1), n = new Date(y, m, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;  // Monday first
+  let h = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x => `<div class="dow">${x}</div>`).join("");
+  for (let i = 0; i < lead; i++) h += `<div></div>`;
+  for (let i = 1; i <= n; i++){
+    const k = `${d.month}-${pad(i)}`, v = d.days[k], dow = new Date(y, m-1, i).getDay();
+    h += `<button type="button" class="d ${v||""} ${dow===0||dow===6?"we":""}" ${readOnly?"disabled":""} onclick="A.day('${k}')"><b>${i}</b><i>${v==="full"?"Full":v==="half"?"Half":""}</i></button>`;
+  }
+  return `<div class="cal">${h}</div>`;
+}
+function thanksBanners(){
+  const unseen = S.mine.filter(c => c.status === "paid" && !c.thanksSeen).sort((a,b) => b.month.localeCompare(a.month));
+  return unseen.map(t => `<div class="thanks">
+      <h2>Payment received for ${esc(monthLabel(t.month))}</h2>
+      <p><b>${esc(thanksText(t))}</b></p>
+      <p>${esc(thanksDetail(t))}</p>
+      ${t.paidNote ? `<p class="small">Message from accounts: ${esc(t.paidNote)}</p>` : ""}
+      <p class="small muted">${esc(COMPANY)} Accounts</p>
+      <button class="noprint" onclick="A.ack('${esc(t.id)}')">Thanks, got it</button>
+    </div>`).join("");
+}
+function viewEmployee(){
+  const e = S.user.employee;
+  if (!e.active) return `<main><div class="card"><h2>Hi ${esc(e.name)}</h2><p>Your account is currently inactive. Please contact accounts.</p></div></main>`;
+  const d = currentDraft();
+  const paid = d.status === "paid";
+  const monthPick = `<div class="row noprint" style="margin-bottom:14px">
+      <label>Month<input type="month" value="${esc(S.myMonth)}" max="${monthStr()}" onchange="A.myMonth(this.value)"></label>
+      <button onclick="A.myMonthStep(-1)">‹ Previous</button><button onclick="A.myMonthStep(1)">Next ›</button>
+      <span style="margin-left:auto">${d.status==="new" ? `<span class="pill none">Not started</span>` : statusPill(d)}</span>
+    </div>`;
+  let body;
+  if (paid) body = `${monthPick}
+    <div class="paidbox"><b>${esc(thanksText(d))}</b><div class="small">${esc(thanksDetail(d))}</div></div>
+    ${claimDetail(d)}
+    <div class="row noprint" style="margin-top:14px"><button onclick="window.print()">Print or save as PDF</button></div>`;
+  else body = `${monthPick}
+    ${d.status==="submitted" ? `<div class="note noprint" style="margin-bottom:14px">Submitted. You can still change it and submit again until accounts marks it paid.</div>` : ""}
+    <h3><span class="step">1</span>Your details</h3>
+    <div class="row" style="margin-bottom:12px">
+      <label>Full name<input value="${esc(d.name)}" disabled></label>
+      <label>Daily rate (${CURRENCY})<input type="number" min="0" step="0.01" value="${esc(d.dailyRate)}" oninput="A.fld('dailyRate',this.value)" style="width:130px"></label>
+      <label style="flex:1;min-width:220px">Project / site<input value="${esc(d.site)}" oninput="A.fld('site',this.value)" placeholder="e.g. Peabody voids, Stratford"></label>
+    </div>
+    <div class="small muted" style="margin-bottom:6px">Contractor (pick one or more)</div>
+    <div class="chips" style="margin-bottom:18px">${CONTRACTORS.map(c => `<button type="button" class="chip ${d.contractors.includes(c)?"on":""}" onclick="A.contractor('${esc(c)}')">${esc(c)}</button>`).join("")}</div>
+    <h3><span class="step">2</span>Days worked in ${esc(monthLabel(d.month))}</h3>
+    <p class="small muted" style="margin-top:0">Tap a day once for a full day, twice for a half day, three times to clear.</p>
+    <div id="cal">${calendar(d)}</div>
+    <h3 style="margin-top:18px"><span class="step">3</span>Expenses and notes</h3>
+    <div class="row" style="margin-bottom:10px">
+      <label>Fuel (${CURRENCY})<input type="number" min="0" step="0.01" value="${esc(d.fuel)}" oninput="A.fld('fuel',this.value)" style="width:130px"></label>
+      <label>Materials / extra expenses (${CURRENCY})<input type="number" min="0" step="0.01" value="${esc(d.materials)}" oninput="A.fld('materials',this.value)" style="width:130px"></label>
+      <label>Already paid (${CURRENCY})<input type="number" min="0" step="0.01" value="${esc(d.alreadyPaid)}" oninput="A.fld('alreadyPaid',this.value)" style="width:130px"></label>
+    </div>
+    <label>Notes (optional)<textarea oninput="A.fld('notes',this.value)" placeholder="Anything accounts should know">${esc(d.notes)}</textarea></label>
+    <h3 style="margin-top:18px"><span class="step">4</span>Summary</h3>
+    <div id="summary">${summaryTable(d)}</div>
+    <h3 style="margin-top:18px"><span class="step">5</span>Send your claim</h3>
+    <div class="row noprint">
+      <button class="primary big" onclick="A.submitClaim()">${d.status==="submitted" ? "Submit changes" : "Submit claim to accounts"}</button>
+      <button onclick="A.saveDraft()">Save draft</button>
+      <button onclick="A.printClaim()">Print or save as PDF</button>
+    </div>`;
+
+  const paidRows = S.mine.filter(c => c.status === "paid").sort((a,b) => b.month.localeCompare(a.month));
+  return `<main>
+    ${thanksBanners()}
+    <div class="card"><h2>Hi ${esc(firstName(e.name))}, your monthly timesheet</h2>${body}</div>
+    <div class="card noprint"><h2>My payments</h2>${paidRows.length ? `<div class="scroll"><table>
+      <thead><tr><th>Month</th><th class="num">Amount paid</th><th>Paid on</th><th>Reference</th><th>Message</th></tr></thead>
+      <tbody>${paidRows.map(t => `<tr><td><button class="link" onclick="A.myMonth('${esc(t.month)}')">${esc(monthLabel(t.month))}</button></td>
+        <td class="num"><b>${money(paidAmt(t))}</b></td><td>${esc(fmtDate(t.paidOn))}</td><td>${esc(t.paidRef||"")}</td>
+        <td class="wrap small">${esc(thanksText(t))}${t.paidNote ? ` ${esc(t.paidNote)}` : ""}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td>Total</td><td class="num">${money(paidRows.reduce((s,t) => s + paidAmt(t), 0))}</td><td></td><td></td><td></td></tr></tfoot>
+      </table></div>` : `<p class="muted">No payments yet. Once accounts pays you, each month shows here with a thank-you message.</p>`}</div>
+  </main>`;
+}
+
+// ---------- admin views ----------
+function viewAdmin(){
+  if (S.viewing){
+    const t = S.claims.find(c => c.id === S.viewing);
+    if (t) return `<main><div class="row noprint" style="margin-bottom:12px"><button onclick="A.closeClaim()">‹ Back</button>
+        <span style="margin-left:auto"></span>${payButtons(t)}<button onclick="window.print()">Print or save as PDF</button></div>
+      <div class="card">${claimDetail(t)}</div></main>`;
+    S.viewing = null;
+  }
+  const tabs = [["claims","Monthly claims"],["records","Payment records"],["employees","Employees"]];
+  const body = S.tab === "records" ? adminRecords() : S.tab === "employees" ? adminEmployees() : adminClaims();
+  return `<main><div class="tabs">${tabs.map(([k,l]) => `<button class="${S.tab===k?"on":""}" onclick="A.tab('${k}')">${l}</button>`).join("")}</div>${body}</main>`;
+}
+function payButtons(t){
+  if (!t) return "";
+  if (t.status === "paid") return `<button class="link danger" onclick="A.unpay('${esc(t.id)}')">Undo paid</button>`;
+  return `<button class="pay" onclick="A.pay('${esc(t.id)}')">Mark as paid</button>`;
+}
+const empName = email => (S.employees.find(e => e.email === email) || S.claims.find(c => c.email === email) || {name: email}).name;
+
+function adminClaims(){
+  const m = S.month;
+  const inMonth = S.claims.filter(c => c.month === m);
+  const emails = new Set([...S.employees.filter(e => e.active).map(e => e.email), ...inMonth.map(c => c.email)]);
+  const rows = [...emails].map(email => ({email, name: empName(email), t: inMonth.find(c => c.email === email)}))
+    .sort((a,b) => {
+      const rank = r => !r.t ? 3 : r.t.status === "submitted" ? 0 : r.t.status === "draft" ? 1 : 2;
+      return rank(a) - rank(b) || a.name.localeCompare(b.name);
+    });
+  const claimed = inMonth.filter(c => !c.recordOnly && c.status !== "draft");
+  const paid = inMonth.filter(c => c.status === "paid");
+  const waiting = inMonth.filter(c => c.status === "submitted");
+  return `<div class="row" style="margin-bottom:14px">
+      <label>Month<input type="month" value="${esc(m)}" onchange="A.month(this.value)"></label>
+      <button onclick="A.monthStep(-1)">‹ Previous</button><button onclick="A.monthStep(1)">Next ›</button>
+      <button style="margin-left:auto" onclick="A.recordPayment()">Record a payment without a claim</button>
+    </div>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="tile"><div class="k">Claims submitted</div><div class="v">${claimed.length}</div></div>
+      <div class="tile"><div class="k">Total claimed</div><div class="v">${money(claimed.reduce((s,c) => s + num(c.total), 0))}</div></div>
+      <div class="tile"><div class="k">Waiting to be paid</div><div class="v">${waiting.length} · ${money(waiting.reduce((s,c) => s + num(c.total), 0))}</div></div>
+      <div class="tile"><div class="k">Paid for ${esc(monthLabel(m))}</div><div class="v">${money(paid.reduce((s,c) => s + paidAmt(c), 0))}</div></div>
+    </div>
+    <div class="card"><h2>Claims for ${esc(monthLabel(m))}</h2>${rows.length ? `<div class="scroll"><table>
+      <thead><tr><th>Employee</th><th>Status</th><th>Contractor / site</th><th class="num">Days</th><th class="num">Labour</th><th class="num">Expenses</th><th class="num">Claim total</th><th class="num">Paid</th><th></th></tr></thead>
+      <tbody>${rows.map(({email, name, t}) => `<tr>
+        <td>${esc(name)}<div class="small muted">${esc(email)}</div></td>
+        <td>${statusPill(t)}${t && t.status==="paid" ? `<div class="small muted">${esc(fmtDate(t.paidOn))}${t.thanksSeen ? " · seen" : ""}</div>` : ""}</td>
+        <td class="small">${t ? esc([(t.contractors||[]).join(", "), t.site].filter(Boolean).join(" · ")) : ""}</td>
+        <td class="num">${t && !t.recordOnly ? fmtDays(calc(t).paidDays) : ""}</td>
+        <td class="num">${t && !t.recordOnly ? money(t.labour) : ""}</td>
+        <td class="num">${t && !t.recordOnly ? money(t.expenses) : ""}</td>
+        <td class="num"><b>${t && !t.recordOnly ? money(t.total) : ""}</b></td>
+        <td class="num">${t && t.status === "paid" ? `<b style="color:var(--ok)">${money(paidAmt(t))}</b>` : ""}</td>
+        <td>${t ? `<button class="link" onclick="A.openClaim('${esc(t.id)}')">View</button> ${payButtons(t)}`
+               : `<button class="link" onclick="A.recordPayment('${esc(email)}')">Record payment</button>`}</td>
+      </tr>`).join("")}</tbody></table></div>` : `<p class="muted">No employees yet.</p>`}</div>`;
+}
+
+function filteredPaid(){
+  const f = S.pf;
+  return S.claims.filter(c => c.status === "paid" && (!f.email || c.email === f.email) && (!f.year || c.month.startsWith(f.year)))
+    .sort((a,b) => b.month.localeCompare(a.month) || a.name.localeCompare(b.name));
+}
+function adminRecords(){
+  const f = S.pf, rows = filteredPaid();
+  const emps = [...new Set([...S.employees.map(e => e.email), ...S.claims.map(c => c.email)])].map(email => ({email, name: empName(email)})).sort((a,b) => a.name.localeCompare(b.name));
+  const years = [...new Set([String(new Date().getFullYear()), ...S.claims.map(c => c.month.slice(0,4))])].sort().reverse();
+  const total = rows.reduce((s,t) => s + paidAmt(t), 0);
+  // summary by employee
+  const byEmp = {};
+  for (const t of rows){ const x = byEmp[t.email] ||= {name: t.name, n: 0, sum: 0, last: ""}; x.n++; x.sum += paidAmt(t); if (t.month > x.last) x.last = t.month; }
+  const sumRows = Object.values(byEmp).sort((a,b) => a.name.localeCompare(b.name));
+  return `<div class="card"><h2>Payment records</h2>
+    <p class="small muted" style="margin-top:-6px">Every month marked as paid, for everyone. Use the filters to see one person or one year.</p>
+    <div class="row" style="margin-bottom:14px">
+      <label>Employee<select onchange="A.pfilter('email',this.value)"><option value="">Everyone</option>${emps.map(e => `<option value="${esc(e.email)}" ${f.email===e.email?"selected":""}>${esc(e.name)}</option>`).join("")}</select></label>
+      <label>Year<select onchange="A.pfilter('year',this.value)"><option value="">All years</option>${years.map(y => `<option ${f.year===y?"selected":""}>${y}</option>`).join("")}</select></label>
+      <button onclick="A.csv()">Export CSV</button>
+    </div>
+    ${rows.length ? `<div class="scroll"><table>
+      <thead><tr><th>Month</th><th>Employee</th><th class="num">Claimed</th><th class="num">Paid</th><th>Paid on</th><th>Reference</th><th>Marked by</th><th>Thank-you seen</th><th></th></tr></thead>
+      <tbody>${rows.map(t => `<tr><td>${esc(monthLabel(t.month))}</td><td>${esc(t.name)}</td>
+        <td class="num">${t.recordOnly ? `<span class="small muted">no claim</span>` : money(t.total)}</td><td class="num"><b>${money(paidAmt(t))}</b></td>
+        <td>${esc(fmtDate(t.paidOn))}</td><td>${esc(t.paidRef||"")}</td><td class="small">${esc(t.paidBy||"")}</td>
+        <td>${t.thanksSeen ? `<span class="pill paid">Seen</span>` : `<span class="pill none">Not yet</span>`}</td>
+        <td><button class="link" onclick="A.openClaim('${esc(t.id)}')">View</button></td></tr>`).join("")}</tbody>
+      <tfoot><tr><td>Total</td><td>${rows.length} payment${rows.length===1?"":"s"}</td><td></td><td class="num">${money(total)}</td><td colspan="5"></td></tr></tfoot>
+    </table></div>` : `<p class="muted">No payments recorded yet.</p>`}
+  </div>
+  ${sumRows.length ? `<div class="card"><h2>Totals by employee</h2><div class="scroll"><table>
+    <thead><tr><th>Employee</th><th class="num">Months paid</th><th class="num">Total paid</th><th>Last month paid</th></tr></thead>
+    <tbody>${sumRows.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${x.n}</td><td class="num"><b>${money(x.sum)}</b></td><td>${esc(monthLabel(x.last))}</td></tr>`).join("")}</tbody>
+  </table></div></div>` : ""}`;
+}
+
+function adminEmployees(){
+  const emps = [...S.employees].sort((a,b) => a.name.localeCompare(b.name));
+  return `<div class="card"><h2>Add employee</h2>
+    <form class="row" onsubmit="A.addEmp(event)">
+      <label>Full name<input name="name" required></label>
+      <label>Email<input name="email" type="email" required></label>
+      <label>Daily rate (${CURRENCY})<input name="rate" type="number" min="0" step="0.01" required style="width:120px"></label>
+      <button class="primary">Add and send invite</button>
+    </form>
+    <p class="small muted" style="margin-top:10px">The employee gets an email to set their password. Employees are shared with the attendance app, so anyone added there can already sign in here.</p>
+  </div>
+  <div class="card"><h2>All employees</h2>${emps.length ? `<div class="scroll"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Rate</th><th>Status</th><th class="num">Months paid</th><th class="num">Total paid</th><th></th></tr></thead>
+    <tbody>${emps.map(e => { const p = S.claims.filter(c => c.email === e.email && c.status === "paid");
+      return `<tr><td>${esc(e.name)}</td><td>${esc(e.email)}</td><td class="small">${money(e.rate)}/${e.payType==="hourly"?"hour":"day"}</td>
+      <td>${e.active ? `<span class="pill paid">active</span>` : `<span class="pill none">inactive</span>`}</td>
+      <td class="num">${p.length}</td><td class="num">${money(p.reduce((s,t) => s + paidAmt(t), 0))}</td>
+      <td><button class="link" onclick="A.resend('${esc(e.email)}')">Resend invite</button>
+          <button class="link" onclick="A.empRecords('${esc(e.email)}')">Payments</button></td></tr>`; }).join("")}
+    </tbody></table></div>` : `<p class="muted">No employees yet.</p>`}</div>`;
+}
+
+function render(){
+  const u = S.user;
+  let body;
+  if (!u) body = viewLogin();
+  else if (u.isAdmin) body = viewAdmin();
+  else if (u.employee) body = viewEmployee();
+  else body = `<main><div class="card"><h2>Account not set up</h2><p>You're signed in as ${esc(u.email)}, but no employee profile exists for this email. Ask accounts to add you.</p></div></main>`;
+  document.getElementById("app").innerHTML = header() + body;
+}
+function refreshDraftParts(){
+  const c = document.getElementById("cal"), s = document.getElementById("summary");
+  if (c) c.innerHTML = calendar(S.draft); if (s) s.innerHTML = summaryTable(S.draft);
+}
+function stepMonth(m, n){ const [y,mm] = m.split("-").map(Number); return monthStr(new Date(y, mm-1+n, 1)); }
+function mailtoThanks(t){
+  const subject = `Payment for ${monthLabel(t.month)}`;
+  const body = `${thanksText(t)}\n\n${thanksDetail(t)}${t.paidNote ? `\n\n${t.paidNote}` : ""}\n\nKind regards,\n${COMPANY} Accounts`;
+  return `mailto:${encodeURIComponent(t.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+// ---------- actions ----------
+const A = window.A = {
+  async signIn(ev){ ev.preventDefault(); const f = new FormData(ev.target);
+    try { await B.signIn(f.get("email"), f.get("pw")); } catch(e){ toast(errMsg(e), true); } },
+  async forgot(){ const el = document.querySelector('input[name="email"]'); const email = cleanEmail(el && el.value);
+    if (!email) return toast("Type your email in the box first.", true);
+    try { await B.forgotPassword(email); toast(B.mode==="demo" ? "Simulated: link listed under Invitation emails below." : "Password link sent. Check your inbox (and spam)."); render(); }
+    catch(e){ toast(errMsg(e), true); } },
+  async signOut(){ if (S.dirty && !(await ask("You have unsaved changes on your timesheet. Sign out anyway?", "Sign out"))) return;
+    Object.assign(S, {tab: "claims", viewing: null, draft: null, dirty: false, myMonth: monthStr()}); B.signOut(); },
+  openInvite(email){ S.inviteFor = email; render(); },
+  cancelInvite(){ S.inviteFor = null; render(); },
+  async acceptInvite(ev){ ev.preventDefault(); const f = new FormData(ev.target);
+    if (f.get("pw") !== f.get("pw2")) return toast("Passwords don't match.", true);
+    const e = S.inviteFor; S.inviteFor = null; await B.acceptInvite(e, f.get("pw")); toast("Password set. You're signed in."); },
+  async resetDemo(){ await B.reset(); toast("Demo data reset."); render(); },
+
+  // employee
+  async myMonth(m){ if (!m || m === S.myMonth) return;
+    if (S.dirty && !(await ask("You have unsaved changes for this month. Switch month and lose them?", "Switch"))) return render();
+    S.myMonth = m; S.draft = null; S.dirty = false; render(); window.scrollTo(0,0); },
+  myMonthStep(n){ const m = stepMonth(S.myMonth, n); if (m > monthStr()) return toast("You can't claim for a future month.", true); A.myMonth(m); },
+  fld(k, v){ S.draft[k] = v; S.dirty = true; refreshDraftParts(); },
+  contractor(c){ const l = S.draft.contractors; const i = l.indexOf(c); i < 0 ? l.push(c) : l.splice(i,1); S.dirty = true; render(); },
+  day(k){ const d = S.draft.days, v = d[k]; if (!v) d[k] = "full"; else if (v === "full") d[k] = "half"; else delete d[k]; S.dirty = true; refreshDraftParts(); },
+  async saveDraft(){ const d = S.draft;
+    if (await act(() => B.saveClaim(d, d.status === "submitted" ? "submitted" : "draft"), "Saved.")) { S.dirty = false; S.draft = null; render(); } },
+  async submitClaim(){ const d = S.draft;
+    if (!(num(d.dailyRate) > 0)) return toast("Enter your daily rate.", true);
+    if (!d.contractors.length) return toast("Pick at least one contractor.", true);
+    if (!Object.keys(d.days).length) return toast("Mark the days you worked on the calendar.", true);
+    if (!(await ask(`Submit your ${monthLabel(d.month)} claim of ${money(calc(d).total)} to accounts?`, "Submit"))) return;
+    if (await act(() => B.saveClaim(d, "submitted"), "Claim submitted. Accounts can see it now.")) { S.dirty = false; S.draft = null; render(); } },
+  printClaim(){ const d = S.draft;
+    const w = document.createElement("div"); w.className = "card"; w.innerHTML = claimDetail({...d, ...claimPayload(d, d.status==="new"?"draft":d.status)});
+    const main = document.querySelector("main"); const keep = main.innerHTML; main.innerHTML = ""; main.appendChild(w);
+    window.print(); main.innerHTML = keep; render(); },
+  ack(id){ act(() => B.ackThanks(id)); },
+
+  // admin
+  tab(t){ S.tab = t; S.viewing = null; render(); },
+  month(m){ if (m) { S.month = m; render(); } },
+  monthStep(n){ S.month = stepMonth(S.month, n); render(); },
+  openClaim(id){ S.viewing = id; render(); window.scrollTo(0,0); },
+  closeClaim(){ S.viewing = null; render(); },
+  async pay(id){
+    const t = S.claims.find(c => c.id === id);
+    const v = await formModal(`Mark ${t.name} as paid`,
+      `${esc(monthLabel(t.month))} · claim total <b>${money(t.total)}</b>${t.status === "draft" ? `<br><b style="color:var(--warn)">This claim is still a draft, not submitted.</b>` : ""}<br>As soon as you confirm, ${esc(firstName(t.name))} will see a thank-you message when they sign in.`,
+      [{name:"amount", label:`Amount paid (${CURRENCY})`, type:"number", step:"0.01", min:0, required:true, value: num(t.total)},
+       {name:"paidOn", label:"Paid on", type:"date", required:true, value: dayStr()},
+       {name:"ref", label:"Payment reference (optional)", placeholder:"e.g. BACS, bank ref"},
+       {name:"note", label:"Extra note to the employee (optional)", type:"textarea", placeholder:"Added to the thank-you message"},
+       {name:"email", label:`Also open an email to ${t.email}`, type:"checkbox", value:false}],
+      "Mark as paid", "pay");
+    if (!v) return;
+    const info = {paidAmount: num(v.amount), paidOn: v.paidOn, paidRef: v.ref.trim(), paidNote: v.note.trim(), paidBy: S.user.email};
+    if (await act(() => B.markPaid(id, null, info), `${t.name} marked as paid for ${monthLabel(t.month)}. Thank-you message sent.`) && v.email)
+      location.href = mailtoThanks({...t, ...info});
+  },
+  async recordPayment(email){
+    const emps = S.employees.filter(e => e.active || e.email === email).sort((a,b) => a.name.localeCompare(b.name));
+    if (!emps.length) return toast("Add an employee first.", true);
+    const v = await formModal("Record a payment",
+      "For a month where the employee didn't send a timesheet. They still get the thank-you message.",
+      [{name:"email", label:"Employee", type:"select", required:true, value: email || emps[0].email, options: emps.map(e => [e.email, e.name])},
+       {name:"month", label:"Month paid for", type:"month", required:true, value: S.month},
+       {name:"amount", label:`Amount paid (${CURRENCY})`, type:"number", step:"0.01", min:0, required:true},
+       {name:"paidOn", label:"Paid on", type:"date", required:true, value: dayStr()},
+       {name:"ref", label:"Payment reference (optional)"},
+       {name:"note", label:"Extra note to the employee (optional)", type:"textarea"},
+       {name:"sendEmail", label:"Also open an email to the employee", type:"checkbox", value:false}],
+      "Mark as paid", "pay");
+    if (!v) return;
+    const id = tsId(v.email, v.month), existing = S.claims.find(c => c.id === id);
+    if (existing && existing.status === "paid") return toast(`${existing.name} is already marked paid for ${monthLabel(v.month)}.`, true);
+    const emp = S.employees.find(e => e.email === v.email);
+    const base = existing ? null : {email: emp.email, name: emp.name, month: v.month, dailyRate: emp.payType === "daily" ? num(emp.rate) : 0,
+      contractors: [], site: "", days: {}, fuel: 0, materials: 0, notes: "", alreadyPaid: 0, fullDays: 0, halfDays: 0, labour: 0, expenses: 0, total: num(v.amount), recordOnly: true};
+    const info = {paidAmount: num(v.amount), paidOn: v.paidOn, paidRef: v.ref.trim(), paidNote: v.note.trim(), paidBy: S.user.email};
+    S.month = v.month;
+    if (await act(() => B.markPaid(id, base, info), `${emp.name} marked as paid for ${monthLabel(v.month)}.`) && v.sendEmail)
+      location.href = mailtoThanks({...(existing || base), ...info});
+  },
+  async unpay(id){ const t = S.claims.find(c => c.id === id);
+    const msg = t.recordOnly ? `Remove the ${monthLabel(t.month)} payment record for ${t.name}? Their thank-you message is removed too.`
+      : `Undo the payment for ${t.name}, ${monthLabel(t.month)}? The claim goes back to Submitted and the thank-you message is removed.`;
+    if (!(await ask(msg, "Undo paid"))) return;
+    if (t.recordOnly) S.viewing = null;
+    act(() => B.markUnpaid(t), "Payment undone."); },
+  pfilter(k, v){ S.pf[k] = v; render(); },
+  empRecords(email){ S.pf = {email, year: ""}; S.tab = "records"; render(); },
+  addEmp(ev){ ev.preventDefault(); const f = new FormData(ev.target);
+    const email = cleanEmail(f.get("email"));
+    const data = {email, name: String(f.get("name")).trim(), payType: "daily", rate: num(f.get("rate")), dayHours: 8};
+    act(async () => { const r = await B.addEmployee(data);
+      if (r && r.existed) toast("Added. This email already had an account, so a password link was sent instead."); },
+      B.mode==="demo" ? "Added. Invite simulated: sign out to open it from the login page." : `Added. Invitation sent to ${email}.`); },
+  resend(email){ act(() => B.sendInvite(email), `Invitation re-sent to ${email}.`); },
+  csv(){
+    const rows = [["Month","Employee","Email","Contractor","Site","Full days","Half days","Daily rate","Labour","Expenses","Claim total","Amount paid","Paid on","Reference","Marked paid by","Thank-you seen"]];
+    for (const t of [...filteredPaid()].reverse())
+      rows.push([t.month, t.name, t.email, (t.contractors||[]).join("; "), t.site||"", t.fullDays||0, t.halfDays||0, t.dailyRate||0, num(t.labour), num(t.expenses), t.recordOnly ? "" : num(t.total), paidAmt(t), t.paidOn||"", t.paidRef||"", t.paidBy||"", t.thanksSeen ? "yes" : "no"]);
+    const text = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type:"text/csv"}));
+    a.download = `leon_payments_${S.pf.year || "all"}.csv`; a.click();
+  },
+};
+window.addEventListener("beforeunload", e => { if (S.dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- start ----------
+try { B = LIVE ? await firebaseBackend() : demoBackend(); }
+catch(e){ document.getElementById("app").innerHTML = `<main><div class="card"><h2>Couldn't start</h2><p>${esc(errMsg(e))}</p></div></main>`; throw e; }
+B.init(async u => { S.user = u; if (u){ try { await loadData(); } catch(e){ toast(errMsg(e), true); } } render(); });
+</script>
+</body>
+</html>

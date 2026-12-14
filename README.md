@@ -7,6 +7,23 @@ Staff attendance and pay app. Each company gets its **own copy**: its own folder
 | Leon Electricians | https://kainatnaseer-khan.github.io/attendance-app/leon-electricians/ | `leon-attendance` | kainatnaseerkhan93@gmail.com |
 | Prestige Admins | https://kainatnaseer-khan.github.io/attendance-app/prestige-admins/ | `prestige-attendance` | kainat@prestigeadmins.co.uk |
 
+## Leon Timesheets & Pay
+Link: https://kainatnaseer-khan.github.io/attendance-app/leon-timesheets/
+
+Monthly timesheet and claim (days worked, contractor, site, fuel, materials), in the same Firebase project as the Leon attendance app, so employees and their passwords are shared.
+
+- **Employees** fill in the month, tap the days they worked (full or half), save a draft or submit the claim, and print it as a PDF. They see a list of all their payments.
+- **Accounts** (`accounts@leonelectricians.com`) sees every claim by month and clicks **Mark as paid** (amount, date, reference, optional note). The employee then sees: *"Thank you, [name]. We appreciate your work. We have paid you for the month of [month]."* next time they sign in. Accounts can also open a ready-made email with the same message.
+- **Payment records** tab: every month paid to everyone, filter by employee or year, totals by employee, whether the employee has seen the thank-you, and CSV export.
+- Try it without Firebase: add `?demo` to the link (accounts@demo.com / admin123, sara@demo.com / demo123).
+
+### One-time setup in the Firebase console (project `leon-attendance`)
+1. **Firestore Database → Rules**: paste the latest `firestore.rules` from this repo and **Publish** (it adds the `timesheets` rules and keeps the attendance rules).
+2. **Firestore → Data → `admins`** → **Add document** → Document ID `accounts@leonelectricians.com` → field `role` = `admin`.
+3. **Authentication → Users → Add user**: email `accounts@leonelectricians.com` and a password. (Or, once the user exists, use **send a password link** on the sign-in page.)
+
+Note: everyone in `admins` (including the attendance admin) can mark claims as paid.
+
 ## What's in here
 - `template.html`: the blank app. Open it as it is and it runs in demo mode.
 - `firestore.rules`: the security rules every company's Firebase project uses.
