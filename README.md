@@ -20,7 +20,7 @@ Monthly timesheet and claim (days worked, contractor, site, fuel, materials), in
 ### One-time setup in the Firebase console (project `leon-attendance`)
 1. **Firestore Database → Rules**: paste the latest `firestore.rules` from this repo and **Publish** (it adds the `timesheets` rules and keeps the attendance rules).
 2. **Firestore → Data → `admins`** → **Add document** → Document ID `accounts@leonelectricians.com` → field `role` = `admin`.
-3. **Authentication → Users → Add user**: email `accounts@leonelectricians.com` and a password. (Or, once the user exists, use **send a password link** on the sign-in page.)
+3. On the sign-in page, under **First time here? Set up your account**, enter `accounts@leonelectricians.com` and click **Email me a link**. Open the email, choose a password, then sign in. Employees can set up their account the same way.
 
 Note: everyone in `admins` (including the attendance admin) can mark claims as paid.
 

@@ -229,6 +229,9 @@ async function firebaseBackend(){
     signIn: (email, pw) => authM.signInWithEmailAndPassword(auth, cleanEmail(email), pw),
     signOut: () => authM.signOut(auth),
     forgotPassword: email => authM.sendPasswordResetEmail(auth, cleanEmail(email), {url: appUrl}),
+    // First time: create the login (random password nobody knows) and email a link to set their own.
+    // Only whoever owns the mailbox can set the password.
+    setupAccount(email){ return this.sendInvite(cleanEmail(email)); },
     async getEmployee(email){
       try { const s = await getDoc(doc(db,"employees",email)); return s.exists() ? {...s.data(), email} : null; } catch(e){ return null; }
     },
@@ -308,6 +311,7 @@ function demoBackend(){
     async signIn(email, pw){ await wait(); email = cleanEmail(email); const u = st.users[email]; if (!u || u.password !== pw) throw new Error("Wrong email or password."); st.session = email; save(); fire(); },
     async signOut(){ st.session = null; save(); fire(); },
     async forgotPassword(email){ email = cleanEmail(email); if (!st.users[email] && !st.employees[email]) throw new Error("No account with that email."); if (!st.invites.includes(email)) st.invites.push(email); save(); },
+    async setupAccount(email){ email = cleanEmail(email); if (!st.invites.includes(email)) st.invites.push(email); save(); },
     pendingInvites: () => st.invites.slice(),
     async acceptInvite(email, pw){ st.users[email] = {password: pw}; st.invites = st.invites.filter(x => x !== email); st.session = email; save(); fire(); },
     async getEmployee(email){ const e = st.employees[email]; return e ? {...e, email} : null; },
@@ -389,8 +393,15 @@ function viewLogin(){
         <label>Password<input name="pw" type="password" required autocomplete="current-password"></label>
         <button class="primary">Sign in</button>
       </form>
-      <p class="small muted" style="margin-top:14px">Use the same email and password as the attendance app.
-      New here or forgot your password? Type your email above and <button class="link" onclick="A.forgot()">send a password link</button>.</p>
+      <p class="small muted" style="margin-top:14px">Forgot your password? Type your email above and <button class="link" onclick="A.forgot()">send a password link</button>.</p>
+    </div>
+    <div class="card login">
+      <h3>First time here? Set up your account</h3>
+      <p class="small muted">Enter your work email. We'll email you a link to choose your own password, then you sign in above with it.</p>
+      <form class="row" onsubmit="A.setup(event)">
+        <label style="flex:1">Work email<input name="setupEmail" type="email" required placeholder="${esc(ACCOUNTS_EMAIL)}"></label>
+        <button class="primary">Email me a link</button>
+      </form>
     </div>${demo}</main>`;
 }
 
@@ -670,6 +681,12 @@ const A = window.A = {
     catch(e){ toast(errMsg(e), true); } },
   async signOut(){ if (S.dirty && !(await ask("You have unsaved changes on your timesheet. Sign out anyway?", "Sign out"))) return;
     Object.assign(S, {tab: "claims", viewing: null, draft: null, dirty: false, myMonth: monthStr()}); B.signOut(); },
+  async setup(ev){ ev.preventDefault(); const email = cleanEmail(new FormData(ev.target).get("setupEmail"));
+    const btn = ev.target.querySelector("button"); btn.disabled = true;
+    try { await B.setupAccount(email);
+      toast(B.mode==="demo" ? "Simulated: link listed under Invitation emails below." : `Link sent to ${email}. Check the inbox (and spam), choose a password, then sign in.`);
+      render(); }
+    catch(e){ btn.disabled = false; toast(errMsg(e), true); } },
   openInvite(email){ S.inviteFor = email; render(); },
   cancelInvite(){ S.inviteFor = null; render(); },
   async acceptInvite(ev){ ev.preventDefault(); const f = new FormData(ev.target);
