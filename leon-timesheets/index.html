@@ -398,8 +398,8 @@ function viewLogin(){
     <div class="card login">
       <h3>First time here? Set up your account</h3>
       <p class="small muted">Enter your work email. We'll email you a link to choose your own password, then you sign in above with it.</p>
-      <form class="row" onsubmit="A.setup(event)">
-        <label style="flex:1">Work email<input name="setupEmail" type="email" required placeholder="${esc(ACCOUNTS_EMAIL)}"></label>
+      <form onsubmit="A.setup(event)">
+        <label>Work email<input name="setupEmail" type="email" required placeholder="${esc(ACCOUNTS_EMAIL)}"></label>
         <button class="primary">Email me a link</button>
       </form>
     </div>${demo}</main>`;
